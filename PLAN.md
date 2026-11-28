@@ -1,283 +1,187 @@
-# Kiosk → AWS Serverless Enterprise Plan
+# Kiosk → AWS Serverless Plan (v1)
 
-> Status: **Draft for alignment** · Owner: Stephen Dionola · Last updated: 2026-11-28
+> Status: **Aligned, v1 scope locked** · Last updated: 2026-11-28
 
 ## 1. Goal
 
-Turn the AI ordering kiosk from a Vercel + Turso + OpenAI prototype into a **serverless, AWS-native, production-shaped application** that shows AWS skills end to end: infrastructure as code, Bedrock for generative AI, event-driven design, IAM-first security, observability, and CI/CD.
+Move the AI ordering kiosk from Vercel + Turso + OpenAI to an **AWS-native, fully pay-per-use** stack, built around Amazon Bedrock. v1 is **the kiosk only**: menu, cart, AI ordering tools, voice and checkout. It has to work well and cost **about $0 when nobody is using it**.
 
-"Enterprise" here means a **basic** level of rigor that holds up when someone reads the code. It does not mean scale for its own sake:
+### Decisions (locked)
 
-- Everything is defined in code (no ClickOps), and the app deploys to separate `dev` and `prod` environments.
-- No long-lived secrets: Bedrock, DynamoDB and the other services are reached through IAM roles.
-- The server is the source of truth for prices, orders and state.
-- Auth separates kiosk devices from staff and admins.
-- Logs, metrics, traces and alarms are in place from day one.
-- The whole stack scales to zero, so an idle portfolio deployment costs close to nothing.
-
-### Non-goals (for now)
-- Payments integration (keep the current "pay at counter" flow; a Stripe step can come later)
-- Running a multi-region active/active setup
-- Building a native mobile app
-- Adding Kubernetes or containers. The design stays all serverless.
-
----
-
-## 2. Current State (what we're migrating from)
-
-| Concern | Today | Notes |
+| # | Decision | Choice |
 |---|---|---|
-| Frontend | Next.js 15 (App Router), React 19, Tailwind | Good as is. Keep it. |
-| Hosting | Vercel | |
-| API | Next.js route handlers (`app/api/*`) | Menu, categories, cart, orders, AI chat, transcribe |
-| Database | Turso/libSQL via Prisma (SQLite schema) | JSON stored as strings (`Cart.items`, `OrderItem.customizations`) |
-| LLM | OpenAI chat completions + tool calling (`lib/openai.ts`) | Four tools: add, remove, update quantity, clear |
-| Speech-to-text | OpenAI transcription (`app/api/ai/transcribe`) | English, Tagalog and Taglish |
-| Auth | None | Carts are keyed by a client-generated `sessionId` |
-| Tests | Vitest unit test for `lib/ai-cart.ts` | |
+| 1 | Hosting | **AWS Amplify Hosting** (Next.js SSR, API routes included) |
+| 2 | Model | **Claude Haiku 5.5 on Bedrock** |
+| 3 | Bedrock API | **AWS-native Bedrock `Converse` API** (AWS SDK v3) |
+| 4 | Region | **`ap-southeast-1` (Singapore)** |
+| 5 | Accounts | **One AWS account** |
+| 6 | Branding | **Keep Jollibee** |
+| 7 | v1 scope | **Kiosk + working AI tools.** No kitchen display, admin or staff auth |
 
-### Gaps to fix during the migration
-1. **Client-trusted pricing.** `POST /api/orders` totals the prices the client sends. A modified request can order anything for ₱0.
-2. **Customization prices are dropped** from the order total (`app/api/orders/route.ts`).
-3. **No authN/authZ.** Anyone can read all orders with `GET /api/orders`.
-4. **Order status never changes.** Nothing moves an order out of `pending`, and there is no kitchen or staff view.
-5. **Language detection for the cart tally** is done by matching keywords in the reply (`isTagalog`).
-6. **Every chat request loads the full menu from the DB** and rebuilds the prompt, so nothing is cached.
+### Cost rule for v1
+**Nothing with a fixed monthly fee.** Every service either bills only per request, token, second or GB, or sits inside the always-free tier. Any fixed-cost or per-request "enterprise" add-on that isn't needed for the kiosk to work is deferred (§8).
 
 ---
 
-## 3. Target Architecture
+## 2. v1 Architecture
 
 ```
-                         ┌──────────────────────────────┐
-  Kiosk (browser) ──────▶│ CloudFront + AWS WAF         │
-  Staff / KDS (browser)  └──────┬───────────────┬───────┘
-                                │               │
-                     Next.js frontend      /api/*  (API Gateway HTTP API)
-                     (Amplify Hosting       │   JWT authorizer (Cognito)
-                      or OpenNext/Lambda)   ▼
-                                     ┌──────────────┐
-                                     │ Lambda (TS)  │  Powertools: logs/metrics/traces
-                                     │  menu, cart, │
-                                     │  orders, ai  │
-                                     └──┬────┬────┬─┘
-                     ┌──────────────────┘    │    └───────────────────┐
-                     ▼                       ▼                        ▼
-             DynamoDB (single table)   Amazon Bedrock           Amazon Transcribe
-             menu · carts(TTL) ·       Claude via Converse/     (streaming, en-US +
-             orders · sessions         Messages + tool use      Tagalog) – presigned
-                     │                 + Guardrails             WebSocket from browser
-                     │ Streams
-                     ▼
-               EventBridge bus ──▶ order.placed / order.status_changed
-                     │
-          ┌──────────┼─────────────────────┐
-          ▼          ▼                     ▼
-   Kitchen display   Analytics            Notifications
-   (AppSync Events / (Firehose → S3 →     (SNS/SES – later)
-    API GW WebSocket) Athena/QuickSight – later)
+ Kiosk browser
+     │
+     ▼
+ AWS Amplify Hosting  (CDN + Next.js SSR, incl. app/api/* route handlers)
+     │  IAM "SSR compute role" (no API keys anywhere)
+     ├────────────▶ DynamoDB (on-demand)    menu · carts (TTL) · orders · rate limits (TTL)
+     ├────────────▶ Bedrock Converse        Claude Haiku 5.5 + the cart tools
+     └────────────▶ Transcribe Streaming    (browser streams mic audio through a presigned URL
+                                             minted by an API route)
 
-  S3 + CloudFront: menu images     SSM Parameter Store: config / model IDs
-  CloudWatch dashboards + alarms   X-Ray traces   CDK (TypeScript) for everything
+ AWS Budgets ─▶ email alerts + "kill switch" action (attaches a Deny-Bedrock/Transcribe
+               policy to the compute role if spend crosses a threshold)
 ```
 
-### Service choices and why
+The only AWS services involved are **Amplify, DynamoDB, Bedrock, Transcribe, IAM and Budgets.**
 
-| Layer | Choice | Why / what it shows |
+Notes:
+- **No separate API Gateway or Lambda stack.** Amplify runs the existing Next.js route handlers as managed SSR compute. The code structure barely changes; only the data, AI and voice clients are swapped.
+- **IaC stays small:** a CDK stack (TypeScript) for the DynamoDB table, the SSR compute IAM role and the budget/kill switch. The Amplify app is connected to the GitHub repo, so every push to `main` builds and deploys automatically.
+- **Menu images** move from Vercel Blob into `public/` and are served by Amplify's CDN. No extra bucket.
+- **Domain:** keep the current DNS provider and point `kiosk.dionola.com` at Amplify with a CNAME. No Route 53 hosted zone ($0.50/mo).
+
+---
+
+## 3. Baseline Cost
+
+### Idle: about $0/month
+| Item | Idle cost |
+|---|---|
+| Amplify Hosting | No monthly fee. Storage for build artifacts is a few cents at most. |
+| DynamoDB on-demand | $0. The table is tiny, inside the always-free 25 GB. |
+| Bedrock / Transcribe | $0 (billed only when used) |
+| IAM, Budgets alerts + kill-switch action | $0 |
+| CloudWatch Logs (Amplify SSR logs land here automatically) | ~$0 with 3-day retention and errors-only logging |
+
+### Per use (rough, to verify against current AWS pricing pages for `ap-southeast-1`)
+| Action | Approx. cost |
+|---|---|
+| One AI chat turn (Haiku 5.5, ~3k input tokens with a cached menu prompt, ~300 output) | **~$0.0005** |
+| One voice utterance (Transcribe Streaming, billed with a 15 s minimum) | **~$0.006**. Voice is the most expensive per-use item. |
+| One page load or API call (Amplify SSR + DynamoDB) | fractions of a cent |
+| One deploy (Amplify build, ~3–4 min) | ~$0.03–0.04 |
+
+**Example month:** 200 demo orders × 5 AI turns, half of them spoken ≈ **$0.50 AI + $3 voice + <$0.50 everything else ≈ $4**. A month with no visitors costs about $0.
+
+### Abuse and cost protection without WAF ($0 fixed)
+- **Rate limits in DynamoDB:** a counter per session and per IP with a TTL, for example 30 AI turns per session per hour and 200 per day across the whole site. Each check is one cheap write.
+- **Hard caps in code:**
+  - Bedrock `maxTokens` around 400
+  - User messages up to 500 characters
+  - Chat history trimmed to the last 10 messages
+  - Voice clips up to 15 s
+- **Budgets:** email alerts at $5, $10 and $20. At $25 a **budget action automatically attaches a Deny policy** for Bedrock and Transcribe to the compute role. The kiosk keeps working with tap-to-order and only the AI is switched off. Free for the first two action-enabled budgets.
+
+---
+
+## 4. AI Tools: What Exists Today and What v1 Keeps
+
+Inventory from the current code (`lib/openai.ts`, `lib/ai-cart.ts`):
+
+| Tool | What it does | Test coverage today |
 |---|---|---|
-| **IaC** | **AWS CDK (TypeScript)** | Same language as the app. CDK is the AWS-native default and reads well in a portfolio. |
-| **Frontend hosting** | **Amplify Hosting** (Next.js SSR support) *or* **OpenNext on Lambda + CloudFront via CDK** | Amplify is the least work. OpenNext keeps everything in CDK. → *Decision #1* |
-| **API** | **API Gateway HTTP API + Lambda (Node 22, TS, esbuild)** | Moves the business logic out of Next.js into a real API layer that can be versioned and tested. |
-| **Database** | **DynamoDB (on-demand), single-table** | Serverless, scales to zero, and native TTL for abandoned carts. Streams feed the event bus. |
-| **LLM** | **Amazon Bedrock: Anthropic Claude** with tool use | Replaces OpenAI. Access is through IAM, so there is no API key to store. |
-| **AI safety** | **Bedrock Guardrails** | Keeps the assistant on topic (food ordering only), filters PII and blocks prompt attacks. |
-| **Speech-to-text** | **Amazon Transcribe Streaming** | Real-time captions while the customer speaks. Tagalog support must be checked; see *Risk R1*. |
-| **Auth** | **Amazon Cognito**: a user pool for staff and admins, and a machine identity for kiosks | Kiosks get scoped, short-lived tokens; staff log in to the KDS and admin views. |
-| **Events** | **DynamoDB Streams → EventBridge Pipes → EventBridge bus** | Decouples order placement from the kitchen, analytics and notifications. |
-| **Real-time KDS** | **AppSync Events** (or API Gateway WebSocket) | Pushes new orders to a kitchen display screen. |
-| **Edge security** | **CloudFront + AWS WAF** (managed rules + rate limiting) | Protects the AI endpoints from abuse and runaway cost. |
-| **Assets** | **S3 + CloudFront (OAC)** | Hosts menu images. Replaces Vercel Blob. |
-| **Config** | **SSM Parameter Store** | Model ID, guardrail ID and feature flags change without a redeploy. |
-| **Observability** | **CloudWatch Logs, metrics, dashboards and alarms; X-Ray; Lambda Powertools** | Structured logs, traces that follow a request across services, and per-order AI token/latency metrics. |
-| **CI/CD** | **GitHub Actions + OIDC → AWS** (no stored keys), `cdk diff` on PR, deploy on merge | Shows a secure pipeline. |
-| **Cost guardrails** | **AWS Budgets** alerts, Bedrock invocation logging, WAF rate limits | |
+| `add_to_cart` | Adds one or more items. Fuzzy name matching against the menu. Customizations (`{ "Add a Drink": "Pineapple Juice" }`) are matched by group and option. Defaults the Chickenjoy type to Regular. Identical items merge into one line. | ✅ add, ✅ merge, ✅ default chicken type |
+| `remove_from_cart` | Removes items by ID or name | ✅ remove by name |
+| `update_cart_quantity` | Sets a new quantity for an existing item | ❌ none |
+| `clear_cart` | Empties the cart | ❌ none |
+| *(prompt rules)* | Splits multi-item requests into separate items, handles "ala carte"/solo, size fallback, spicy/regular bucket split, asks to clarify unknown items, replies in English/Tagalog/Taglish to match the customer | ❌ none (LLM behavior) |
+
+The 3 existing unit tests pass.
+
+**v1 keeps exactly these four tools. No new tools.** The work is to *prove they work* before and after the switch to Bedrock (Phase 0).
 
 ---
 
-## 4. Data Model (DynamoDB single-table)
+## 5. Data Model (DynamoDB single table)
 
-Table: `Kiosk` · PK `pk` · SK `sk` · GSI1 (`gsi1pk`, `gsi1sk`) · TTL attribute `expiresAt`
+Table `Kiosk`, PK `pk`, SK `sk`, TTL attribute `expiresAt`. No GSIs needed in v1.
 
-| Entity | pk | sk | GSI1 | Notes |
-|---|---|---|---|---|
-| Category | `STORE#<storeId>` | `CAT#<seq>#<catId>` | n/a | |
-| Menu item | `STORE#<storeId>` | `ITEM#<itemId>` | `CAT#<catId>` / `SEQ#<seq>` | Price stored as an **integer in centavos** |
-| Customization group | `ITEM#<itemId>` | `OPT#<group>#<optId>` | n/a | Replaces the mapping table |
-| Cart | `CART#<sessionId>` | `CART` | n/a | `expiresAt` = now + 2h (TTL) |
-| Order | `ORDER#<orderId>` | `ORDER` | `STORE#<storeId>#STATUS#<status>` / `<createdAt>` | Kitchen queue query |
-| Order line | `ORDER#<orderId>` | `LINE#<n>` | n/a | Snapshot of name and price at order time |
-| Chat session | `CHAT#<sessionId>` | `MSG#<ts>` | n/a | Optional; TTL. Used for AI audit and evaluation. |
+| Entity | pk | sk | Notes |
+|---|---|---|---|
+| Category | `MENU` | `CAT#<seq>#<id>` | |
+| Menu item | `MENU` | `ITEM#<id>` | Price as an **integer in centavos**; customization options embedded as a list |
+| Cart | `CART#<sessionId>` | `CART` | TTL 2h |
+| Order | `ORDER#<orderId>` | `ORDER` | Line items embedded, with name and price captured at order time |
+| Rate limit | `RL#<scope>#<key>#<window>` | `RL` | Atomic counter, TTL = end of the window |
 
-`storeId` is in the keys from the start, so adding a second store (multi-tenancy) later needs no migration. The seed script (`prisma/seed.ts`) becomes a CDK custom resource or a one-off `scripts/seed.ts` that writes batches to DynamoDB.
-
-Prisma goes away. Instead: AWS SDK v3 `DynamoDBDocumentClient` plus a thin repository layer, with zod schemas shared between the frontend and the API.
+The whole menu is one `Query` on `pk = MENU`. It is cached in memory per warm instance and used both for the AI prompt and the menu API. Prisma and libSQL are removed; access goes through `DynamoDBDocumentClient` with a thin repository module and the existing zod types.
 
 ---
 
-## 5. AI on Bedrock
+## 6. Fixes Included in v1
 
-### 5.1 Ordering assistant
-- **API:** Anthropic Claude on Bedrock through the Anthropic TypeScript SDK's Bedrock Mantle client (`@anthropic-ai/bedrock-sdk` → `AnthropicBedrockMantle`). The alternative is the Bedrock `Converse` API in AWS SDK v3. → *Decision #3*
-- **Model:** `anthropic.claude-opus-5-5`, set through SSM so it can change without a redeploy. A kiosk is very sensitive to latency and cost, so we should also benchmark `anthropic.claude-haiku-5-5` and `anthropic.claude-sonnet-5-5` against a small eval set (§5.3) before locking in. → *Decision #2*
-- **Tools:** keep the current four tools (`add_to_cart`, `remove_from_cart`, `update_cart_quantity`, `clear_cart`). Add:
-  - `get_menu_item_details`, so Claude can look up options and prices instead of carrying the whole menu in the prompt
-  - `get_cart`
-  - Mark the tools `strict: true` so their input always matches the schema
-- **Prompt caching:** the system prompt and the menu block are stable for each store, so mark them cacheable. This should give a large cut in cost and latency per turn.
-- **Server-side validation:** every tool call is resolved against DynamoDB. Unknown items or options trigger a clarifying question rather than a guess. This keeps the existing `applyIntentToCart` logic.
-- **Language:** the model returns a `language` field (structured output) instead of the `isTagalog` keyword check.
-- **Guardrails:** denied topics (anything that isn't ordering), a PII filter and a prompt-attack filter. Log when a guardrail fires.
-- **Streaming:** stream responses to the kiosk through a Lambda response-streaming function URL behind CloudFront, so the UI feels faster.
-
-### 5.2 Voice
-- The browser gets temporary credentials or a presigned Transcribe Streaming URL from the API and streams microphone audio directly to **Amazon Transcribe**. This removes the 25 MB upload path and adds live captions.
-- *(Optional, later)* **Amazon Polly** reads the assistant's reply aloud for accessibility.
-
-### 5.3 Quality and evaluation
-- Build a golden set of about 50 utterances in English, Tagalog and Taglish, each with the cart it should produce. Examples: "dalawang 1-pc Chickenjoy, isa spicy", or multi-item orders with drinks.
-- Run it in CI against the unit-level cart logic, and on demand against Bedrock. Track exact cart match %.
-- Turn on Bedrock model invocation logging to S3 for auditing.
+1. **Prices are computed on the server.** `POST /api/orders` takes only item IDs, quantities and customization IDs, and looks prices up in DynamoDB. Today the client-sent price is trusted.
+2. **Customization prices are included** in the order total. They are currently dropped.
+3. **Remove `GET /api/orders`.** Nothing in the kiosk calls it, and it currently exposes every order.
+4. **Idempotent order creation:** the client generates `orderId` and the write is a conditional put (`attribute_not_exists`). A double-tap can't create two orders.
+5. **Language comes from the model.** Replace the `isTagalog` keyword check with a `language` field the model returns, via a tiny `set_reply_language` field on the tool call or a structured final line.
 
 ---
 
-## 6. Security
+## 7. Delivery Phases
 
-- **IAM least privilege per Lambda.** For example, the AI function may only call `bedrock:InvokeModel*` on the one model ARN and apply the one guardrail.
-- **No secrets in env vars.** Nothing needs an API key once OpenAI and Turso are gone.
-- **Cognito auth:**
-  - Kiosk: a device credential (client-credentials flow) with scopes `menu:read`, `cart:write` and `order:create`.
-  - Staff: a user pool with groups `kitchen` and `admin`. The KDS needs `orders:read`/`orders:update`; the menu admin needs `menu:write`.
-- **Server-side pricing:** order totals are computed from DynamoDB prices. The client only sends IDs and quantities.
-- **Idempotency** on `POST /orders` (Powertools idempotency utility backed by DynamoDB), so a double-tap on the kiosk can't create two orders.
-- **WAF:** AWS managed common rule set, plus per-IP rate limits that are stricter on `/ai/*`.
-- **Encryption:** DynamoDB and S3 use AWS-managed KMS keys at rest (a customer-managed key in prod is optional). Everything is TLS in transit.
-- **Data retention:** carts and chat logs expire through TTL; orders are kept.
+**Phase 0: Prove the tools work, and set up AWS**
+- [ ] Expand `lib/ai-cart.test.ts`: update quantity, clear, drink/side customizations, add-on prices, multiple items in one call, unknown item does nothing, spicy chicken type
+- [ ] Add `scripts/eval.ts`: about 30 English/Tagalog/Taglish utterances, each with the cart it should produce. Run them against the *current* OpenAI path to get a baseline score.
+- [ ] AWS: enable Bedrock model access for Haiku 5.5 in `ap-southeast-1`, and confirm the model ID. If Haiku 5.5 isn't served in-region, use the APAC cross-region inference profile; requests may then be processed in other APAC regions.
+- [ ] AWS: **check Transcribe Streaming language support for Tagalog (Filipino) in `ap-southeast-1`**, and test 5–10 recorded Taglish orders (risk R1)
+- [ ] AWS: Budgets alerts + kill-switch action, CDK bootstrap
 
----
-
-## 7. Observability
-
-- **Lambda Powertools (TS):** structured JSON logs carrying a correlation ID, X-Ray tracing and EMF metrics.
-- **Custom metrics:**
-  - `OrdersPlaced` and `OrderValue`
-  - `AiTurnLatency`, `AiInputTokens`/`AiOutputTokens` and `AiToolCallFailures`
-  - `GuardrailInterventions`
-  - `TranscribeSessions`
-- **CloudWatch dashboard** per environment, plus alarms on:
-  - 5xx rate
-  - AI p95 latency
-  - Bedrock throttling
-  - DLQ depth
-  - Budget threshold
-- **DLQs** on every async consumer (EventBridge targets).
-
----
-
-## 8. Repo Layout (proposed)
-
-```
-/apps
-  /web            Next.js kiosk + checkout + /kitchen (KDS) + /admin (menu)
-/services
-  /api            Lambda handlers (menu, cart, orders, ai, transcribe-token)
-  /shared         zod schemas, domain types, cart logic (moved from lib/ai-cart.ts)
-/infra            CDK app: stacks per concern, stage-aware (dev/prod)
-  bin/kiosk.ts
-  lib/{data,api,ai,auth,frontend,events,observability}-stack.ts
-/scripts          seed, eval runner
-/.github/workflows ci.yml (lint/test/cdk synth+diff), deploy.yml (OIDC)
-```
-
-Use pnpm workspaces; the repo already uses pnpm.
-
----
-
-## 9. Phased Delivery
-
-Each phase ends with something deployable and demoable.
-
-**Phase 0: Foundations**
-- [ ] AWS account setup: a dedicated account (or separate dev/prod accounts under AWS Organizations), Budgets alert, Bedrock model access enabled in the chosen region
-- [ ] Convert the repo to a pnpm monorepo and bootstrap the CDK app
-- [ ] GitHub Actions OIDC role, and CI running lint, test and `cdk synth`
-
-**Phase 1: Data and API on AWS (OpenAI still in place)**
-- [ ] DynamoDB table, repository layer and seed script
-- [ ] Port menu, categories, cart and orders to API Gateway + Lambda
-- [ ] Fix server-side pricing (including customizations) and add idempotency
-- [ ] Point the frontend at the new API; images on S3 + CloudFront
+**Phase 1: Data on DynamoDB**
+- [ ] CDK: `Kiosk` table + SSR compute role
+- [ ] Seed script → DynamoDB
+- [ ] Swap `lib/db.ts` and the menu/categories/cart/orders routes to DynamoDB
+- [ ] Fixes 1–4 from §6
 
 **Phase 2: Bedrock**
-- [ ] Replace `lib/openai.ts` with a Bedrock Claude client, keeping the tool schemas the same
-- [ ] Prompt caching, strict tools, structured `language` field
-- [ ] Bedrock Guardrails
-- [ ] Response streaming to the kiosk UI
-- [ ] Eval set and runner; compare candidate models
+- [ ] Replace `lib/openai.ts` with a Bedrock `Converse` client: the same system prompt, the four tools as `toolSpec` JSON schemas, `cachePoint` after the system prompt and menu, `maxTokens` cap
+- [ ] Fix 5 (language field)
+- [ ] Rate limiting (§3)
+- [ ] Re-run `scripts/eval.ts`. **Gate: Haiku 5.5 must match or beat the OpenAI baseline.** If it falls short, tune the prompt before moving on.
 
-**Phase 3: Voice**
-- [ ] Amazon Transcribe Streaming from the browser, with live captions
-- [ ] Remove the OpenAI dependency entirely
+**Phase 3: Voice on Transcribe**
+- [ ] `POST /api/ai/transcribe-url` returns a short-lived presigned Transcribe Streaming WebSocket URL
+- [ ] The browser streams PCM mic audio and shows live captions; the final transcript goes into the existing chat flow
+- [ ] 15 s clip cap
 
-**Phase 4: Auth, events and kitchen display**
-- [ ] Cognito (kiosk device credential, staff user pool) and JWT authorizers
-- [ ] DynamoDB Streams → EventBridge `order.placed`
-- [ ] `/kitchen` real-time display (AppSync Events) showing the status flow pending → preparing → ready → completed
-- [ ] Minimal `/admin`: toggle item availability (feeds both the menu and the AI prompt)
-
-**Phase 5: Hardening and polish**
-- [ ] WAF, alarms, dashboard, DLQs
-- [ ] Frontend on Amplify or OpenNext with a custom domain (`kiosk.dionola.com` through Route 53 + ACM)
-- [ ] README rewrite: architecture diagram, "Why these AWS services", cost breakdown, how to deploy
-- [ ] *(Stretch)* Firehose → S3 → Athena sales analytics; Polly voice responses; Bedrock Knowledge Base for FAQs and allergens
+**Phase 4: Deploy and cut over**
+- [ ] Amplify app connected to GitHub, compute role attached, CloudWatch log retention set to 3 days
+- [ ] `kiosk.dionola.com` CNAME → Amplify
+- [ ] Remove the OpenAI, Turso, Prisma and Vercel config/dependencies
+- [ ] README: architecture diagram, "Why these AWS services", the cost table above, how to deploy
 
 ---
 
-## 10. Estimated Idle / Demo Cost
+## 8. Deferred (not v1, deliberately)
 
-At portfolio traffic (hundreds of orders a month), most services stay inside or near the free tier:
-
-| Service | Est. monthly |
+| Item | Why deferred |
 |---|---|
-| Lambda, API Gateway, DynamoDB on-demand, EventBridge | ~$0–2 |
-| CloudFront + S3 | ~$0–1 |
-| WAF (web ACL + rules) | ~$6–8 (*the biggest fixed cost*; prod only) |
-| Cognito | ~$0 (inside the free tier at this MAU) |
-| Bedrock | Pay per token; low single-digit dollars at demo volume, depending on the model chosen |
-| Transcribe Streaming | Pay per second of audio; cents at demo volume |
-| Amplify Hosting (if chosen) | ~$0–5 |
-
-**Expected total: about $10–20/month for prod; dev close to $0.** These are rough estimates to check against AWS pricing pages.
+| AWS WAF | ~$6–8/mo fixed. DynamoDB rate limits + Budgets kill switch cover the risk for a portfolio piece. |
+| API Gateway + standalone Lambdas | Amplify SSR already runs the API, and a second layer adds moving parts |
+| Cognito, staff auth, kitchen display, admin | Out of v1 scope |
+| EventBridge, DynamoDB Streams, AppSync | Only needed for the kitchen display and analytics |
+| Bedrock Guardrails | Billed per text unit, which could roughly double the cost per AI turn. The system prompt and server-side validation of every tool call cover v1. |
+| X-Ray, Powertools, custom metrics, dashboards, alarms | Dashboards and alarms are per-item charges, and they're more than v1 needs. v1 keeps only errors-only logs with short retention. |
+| Bedrock invocation logging | Extra storage and logs; not needed |
+| Response streaming | Nice UX but optional; revisit after Phase 2 if Haiku latency feels slow |
+| Polly voice replies, Knowledge Base (FAQ/allergens), analytics | Stretch goals |
 
 ---
 
-## 11. Risks
+## 9. Risks
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | Amazon Transcribe may not handle Tagalog/Taglish code-switching well | Spike in Phase 0: test Transcribe on 10 recorded Taglish orders. If quality is poor, keep a fallback path: record in the browser → S3 → batch Transcribe with language ID, or keep a provider abstraction. |
-| R2 | Bedrock latency is too high for a kiosk | Prompt caching, streaming, smaller model tier, Lambda kept in the same region as Bedrock |
-| R3 | Next.js SSR on AWS has rough edges | Amplify Hosting supports Next 15; OpenNext is the fallback. The kiosk pages are mostly client-rendered anyway. |
-| R4 | Bedrock model access or quotas in the region | Request access and quota early in Phase 0; use a cross-region inference profile if needed |
-| R5 | Scope creep ("enterprise" grows without limit) | Stick to the non-goals and phase gates above |
-
----
-
-## 12. Decisions Needed (let's align on these)
-
-1. **Frontend hosting:** Amplify Hosting (fastest) vs. OpenNext on Lambda via CDK (all-in-IaC, more to show)? *Leaning: Amplify for speed, unless the "100% CDK" story matters more.*
-2. **Bedrock model tier:** default Opus 5.5, or optimize the kiosk for latency and cost with Haiku/Sonnet 5.5? *Suggest: decide after the Phase 2 eval.*
-3. **Bedrock API style:** Anthropic SDK Bedrock client (Claude-specific features such as prompt caching and strict tools are first-class) vs. the AWS-native `Converse` API (model-agnostic, "more AWS" on a resume)?
-4. **AWS region:** `us-east-1`/`us-west-2` (widest Bedrock model availability) vs. `ap-southeast-1` (closest to the Philippines)?
-5. **Account structure:** a single account with stage-prefixed stacks, or AWS Organizations with separate dev/prod accounts (more enterprise, a bit more setup)?
-6. **Branding:** keep the Jollibee menu as the demo data, or move to a neutral brand with Jollibee-style data as one "tenant"? A public enterprise-style showcase using a real company's brand is worth thinking about.
-7. **Scope check:** is the Phase 4 kitchen display plus the admin view in scope for v1, or stop after Phase 3?
+| R1 | Transcribe may not support Tagalog streaming in-region, or may handle Taglish poorly | Checked in Phase 0. Fallbacks: (a) en-US with Tagalog custom vocabulary, (b) keep OpenAI transcription behind a flag until a good AWS option is confirmed |
+| R2 | Haiku 5.5 is less accurate than the current model on multi-item or customization orders | The eval gate in Phase 2; prompt tuning; switching tier is one config value |
+| R3 | Haiku 5.5 isn't available in `ap-southeast-1` | APAC cross-region inference profile |
+| R4 | Rough edges with Next.js 15 SSR on Amplify | Kiosk pages are mostly client-rendered; validate with an early deploy in Phase 1 |
+| R5 | Surprise bill | Pay-per-use only, hard caps, rate limits, budget kill switch |
