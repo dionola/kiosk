@@ -100,6 +100,42 @@ The 3 existing unit tests pass.
 
 ---
 
+## 4a. Tool Architecture: v1 and How It Grows
+
+### Stage 1 (v1): in-process tools, built so they can move to a gateway later
+- **Tool registry:** each tool is defined once, with a name, description, zod input schema (→ JSON Schema for Converse `toolSpec`) and a handler.
+- **Handlers call domain services** (`cartService`, `menuService`), never DynamoDB directly. The same services back the REST routes.
+- **Every handler receives a `ToolContext`** (`sessionId`, `storeId`, caller scopes), so authorization is per tool from day one.
+- **Hide execution behind a `ToolExecutor` interface.** v1 has one implementation, `LocalExecutor`. An `McpExecutor` (AgentCore Gateway) can be added later without touching the agent loop.
+- **Full tool loop:** run every `toolUse` and return a `toolResult` for each, with errors sent back to the model. At most 3 iterations. Inputs are validated, and the server enforces prices and limits.
+
+### Stage 2: more features in the same app (KDS, availability, promos, loyalty)
+- Keep tools in-process, grouped by domain: `menu`, `cart`, `orders`, `promos`, `loyalty`.
+- **Each agent gets only its own subset of tools:**
+  - The customer ordering agent gets menu, cart, promos and loyalty lookups.
+  - A staff ops agent gets order status and item availability.
+- The scopes in `ToolContext` (from Cognito) decide which tools each caller may run.
+
+### Stage 3: shared tools and multiple agents → AgentCore Gateway
+Move a domain's tools behind **AgentCore Gateway** when any of these become true:
+- A tool is used by **more than one agent or app** (kiosk, staff assistant, mobile ordering)
+- A tool belongs to **another team or system** (POS, payments, inventory/ERP, CRM), or wraps an external SaaS
+- You need **central auth and credentials**: inbound JWT from Cognito, outbound credentials for third parties through AgentCore Identity
+- There are **too many tools to send on every request,** so you need Gateway's semantic tool search
+- You need **governance and audit across agents** rather than per app
+
+Target shape at that point:
+```
+ Agents (kiosk ordering · staff ops · mobile) ──MCP──▶ AgentCore Gateway ──▶ Lambda targets (menu, orders, loyalty)
+   └─ latency-critical cart tools stay in-process       │   Cognito JWT in      ──▶ OpenAPI targets (POS, payments)
+                                                         └─ AgentCore Identity ──▶ external SaaS
+```
+- **Hybrid on purpose:** the kiosk's hot path (cart add, remove, update) stays in-process for latency; cross-domain and shared tools go through Gateway.
+- Long-running or stateful agents (such as a staff assistant with memory) can move to **AgentCore Runtime + Memory**. The kiosk's request/response turns don't need it.
+- Gateway and AgentCore are billed per use (invocations, tool search, indexed tools); check current pricing before adopting them.
+
+---
+
 ## 5. Data Model (DynamoDB single table)
 
 Table `Kiosk`, PK `pk`, SK `sk`, TTL attribute `expiresAt`. No GSIs needed in v1.
