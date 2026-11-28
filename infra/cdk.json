@@ -1,0 +1,13 @@
+{
+  "app": "npx tsx bin/kiosk.ts",
+  "watch": { "include": ["bin/**", "lib/**"] },
+  "context": {
+    "stage": "prod",
+    "region": "ap-southeast-1",
+    "bedrockModelId": "anthropic.claude-haiku-5-5",
+    "transcribeLanguages": "en-US",
+    "budgetLimitUsd": 25,
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:target-partitions": ["aws"]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@kiosk/tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AWS Lambda behind the AgentCore Gateway target that runs the kiosk AI tools",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kiosk/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.6.1",
+    "typescript": "5.9.3",
+    "vitest": "4.0.15"
+  }
+}

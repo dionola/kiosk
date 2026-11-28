@@ -1,0 +1,38 @@
+{
+  "name": "@kiosk/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Domain model, services, AI agent and AWS adapters for the kiosk",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./menu.json": "./data/menu.json"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json",
+    "menu:build": "tsx scripts/build-menu.ts",
+    "eval": "tsx scripts/eval.ts"
+  },
+  "dependencies": {
+    "@aws-crypto/sha256-js": "^5.2.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1179.0",
+    "@aws-sdk/client-dynamodb": "^3.1179.0",
+    "@aws-sdk/client-transcribe-streaming": "^3.1179.0",
+    "@aws-sdk/credential-provider-node": "^3.972.99",
+    "@aws-sdk/lib-dynamodb": "^3.1179.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@smithy/protocol-http": "^5.6.2",
+    "@smithy/signature-v4": "^5.7.5",
+    "@smithy/types": "^4.20.0",
+    "zod": "4.1.11"
+  },
+  "devDependencies": {
+    "@types/node": "24.6.1",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vitest": "4.0.15"
+  }
+}
