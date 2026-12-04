@@ -126,6 +126,12 @@ export function AdminApp({ api }: { api: AdminApi }) {
           >
             Daily report
           </a>
+          <a
+            href="/admin/shifts"
+            className="min-h-11 rounded-xl px-4 py-2 text-sm font-bold text-neutral-700 hover:bg-neutral-100"
+          >
+            Shifts
+          </a>
           <input
             aria-label="Search menu"
             value={search}

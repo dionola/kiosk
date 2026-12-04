@@ -10,6 +10,7 @@ from kiosk.adapters.dynamodb.cart_repository import CartRepository
 from kiosk.adapters.dynamodb.counter_repository import CounterRepository
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
 from kiosk.adapters.dynamodb.order_repository import OrderRepository
+from kiosk.adapters.dynamodb.shift_repository import ShiftRepository
 from kiosk.adapters.dynamodb.table import get_table
 from kiosk.adapters.events_bus import InMemoryEventPublisher
 from kiosk.adapters.tokens import OrderTokenCodec
@@ -23,6 +24,7 @@ from kiosk.domain.notifications import FakeSmsProvider
 from kiosk.domain.orders.commands import OrderServiceConfig, OrderServiceDeps
 from kiosk.domain.orders.service import OrderService
 from kiosk.domain.orders.state_machine import Actor, Role
+from kiosk.domain.shifts.service import ShiftService
 
 
 def get_menu_repository() -> MenuRepository:
@@ -86,6 +88,20 @@ def get_order_service(
                 token_ttl_hours=settings.order_token_ttl_hours,
             ),
         )
+    )
+
+
+def get_shift_service(
+    orders: Annotated[OrderService, Depends(get_order_service)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> ShiftService:
+    settings = get_settings()
+    return ShiftService(
+        ShiftRepository(get_table(), settings.branch_id),
+        orders,
+        clock,
+        settings.branch_id,
+        settings.business_timezone,
     )
 
 

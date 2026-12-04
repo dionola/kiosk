@@ -216,6 +216,24 @@ export const counters = pgTable(
   (table) => ({ pk: primaryKey({ columns: [table.branchId, table.businessDate] }) }),
 );
 
+export const shifts = pgTable(
+  "shifts",
+  {
+    id: text("id").primaryKey(),
+    branchId: text("branch_id").notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
+    openedBy: text("opened_by").notNull(),
+    openingFloat: integer("opening_float").notNull().default(0),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: text("closed_by"),
+    countedCash: integer("counted_cash"),
+    expectedCash: integer("expected_cash"),
+    variance: integer("variance"),
+    status: text("status").notNull().default("open"),
+  },
+  (table) => ({ branch: index("shifts_branch_status_idx").on(table.branchId, table.status) }),
+);
+
 export const staffUsers = pgTable("staff_users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),

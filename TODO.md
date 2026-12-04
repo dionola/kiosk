@@ -22,9 +22,9 @@
 - [x] Admin: create items and archive (soft delete)
 - [ ] Admin: option groups, modifiers, combos, availability schedules
 - [ ] Admin: staff management, discounts, audit log viewer
-- [ ] Shifts: open/close, cash count, variance
+- [x] Shifts: open/close, cash count, variance
 - [x] Daily sales report (shared UI, both APIs, CSV export)
-- [ ] X/Z readings, open/close shift totals
+- [x] X/Z readings and open/close shift totals
 - [ ] Thermal ESC/POS bridge
 
 ### Phase 4 — agent + evals

@@ -222,6 +222,40 @@ export interface ItemTotal {
   total: number;
 }
 
+export type ShiftStatus = "open" | "closed";
+
+export interface Shift {
+  id: string;
+  branchId: string;
+  openedAt: string;
+  openedBy: string;
+  openingFloat: number;
+  closedAt: string | null;
+  closedBy: string | null;
+  countedCash: number | null;
+  expectedCash: number | null;
+  variance: number | null;
+  status: ShiftStatus;
+}
+
+export interface ShiftSummary {
+  shift: Shift;
+  orderCount: number;
+  grossSales: number;
+  cashSales: number;
+  digitalSales: number;
+}
+
+export interface OpenShiftInput {
+  openingFloat: number;
+  openedBy: string;
+}
+
+export interface CloseShiftInput {
+  countedCash: number;
+  closedBy: string;
+}
+
 export interface AgentChatInput {
   sessionId: string;
   message: string;

@@ -7,6 +7,7 @@ from typing import Any, Protocol
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.orders.audit import AuditRecord
 from kiosk.domain.orders.models import Order
+from kiosk.domain.shifts.models import Shift
 
 
 class CartStore(Protocol):
@@ -31,6 +32,13 @@ class Counter(Protocol):
 
 class EventPublisher(Protocol):
     def publish(self, event: dict[str, Any]) -> None: ...
+
+
+class ShiftStore(Protocol):
+    def get_current(self) -> Shift | None: ...
+    def open(self, shift: Shift) -> None: ...
+    def close(self, shift: Shift) -> None: ...
+    def get(self, shift_id: str) -> Shift | None: ...
 
 
 class AuditLog(Protocol):

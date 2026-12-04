@@ -130,3 +130,10 @@ The shared POS keeps a localStorage queue when the API is unreachable. Transitio
 optimistically, the banner shows the queued count, and `online` (or the retry button) replays them in
 order. Replayed actions that conflict with a newer server version are listed for staff review instead
 of being retried silently.
+
+## Shifts and X/Z readings
+
+Managers open a shift with an opening float at `/admin/shifts`, see the X reading (orders, gross, cash,
+digital) while it is open, and close it with a counted-cash variance. Closed shifts keep a Z reading.
+Conventional uses a `shifts` table; serverless uses `BRANCH#<id>#SHIFT` items with a conditional
+`CURRENT` row so two opens cannot race.

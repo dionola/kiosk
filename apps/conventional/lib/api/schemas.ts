@@ -94,3 +94,13 @@ export const agentChatSchema = z.object({
   confirm: z.boolean().optional(),
   orderId: z.string().max(120).nullable().optional(),
 });
+
+export const openShiftSchema = z.object({
+  openingFloat: z.number().int().min(0),
+  openedBy: z.string().min(1).max(80),
+});
+
+export const closeShiftSchema = z.object({
+  countedCash: z.number().int().min(0),
+  closedBy: z.string().min(1).max(80),
+});

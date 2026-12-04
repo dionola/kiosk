@@ -194,3 +194,13 @@ class AgentReply(CamelModel):
     needs_confirmation: bool = False
     order: OrderView | None = None
     order_token: str | None = None
+
+
+class OpenShiftRequest(CamelModel):
+    opening_float: int = Field(default=0, ge=0)
+    opened_by: str = Field(default="manager", max_length=80)
+
+
+class CloseShiftRequest(CamelModel):
+    counted_cash: int = Field(ge=0)
+    closed_by: str = Field(default="manager", max_length=80)

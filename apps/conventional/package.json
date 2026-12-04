@@ -33,7 +33,8 @@
     "@kiosk/realtime": "workspace:*",
     "@kiosk/reports": "workspace:*",
     "@kiosk/agent": "workspace:*",
-    "@kiosk/voice": "workspace:*"
+    "@kiosk/voice": "workspace:*",
+    "@kiosk/shifts": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.5",
