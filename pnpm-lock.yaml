@@ -25,6 +25,9 @@ importers:
       '@kiosk/pos':
         specifier: workspace:*
         version: link:../../packages/pos
+      '@kiosk/realtime':
+        specifier: workspace:*
+        version: link:../../packages/realtime
       '@kiosk/receipt':
         specifier: workspace:*
         version: link:../../packages/receipt
@@ -131,6 +134,9 @@ importers:
       '@kiosk/pos':
         specifier: workspace:*
         version: link:../../packages/pos
+      '@kiosk/realtime':
+        specifier: workspace:*
+        version: link:../../packages/realtime
       '@kiosk/receipt':
         specifier: workspace:*
         version: link:../../packages/receipt
@@ -260,6 +266,9 @@ importers:
       '@kiosk/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@kiosk/realtime':
+        specifier: workspace:*
+        version: link:../realtime
       '@kiosk/ui':
         specifier: workspace:*
         version: link:../ui
@@ -312,6 +321,9 @@ importers:
       '@kiosk/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@kiosk/realtime':
+        specifier: workspace:*
+        version: link:../realtime
       '@kiosk/receipt':
         specifier: workspace:*
         version: link:../receipt
@@ -331,6 +343,12 @@ importers:
       react-dom:
         specifier: 19.2.0
         version: 19.2.0(react@19.2.0)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/realtime:
+    devDependencies:
       typescript:
         specifier: 5.9.3
         version: 5.9.3

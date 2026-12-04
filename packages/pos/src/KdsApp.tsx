@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { OrderView, Role } from "@kiosk/contracts";
 import { Button, cn } from "@kiosk/ui";
 
+import type { RealtimeApi } from "@kiosk/realtime";
+
 import type { PosApi } from "./api";
 
 const STATIONS = ["all", "fry", "grill", "pasta", "drinks", "dessert", "counter"] as const;
@@ -18,7 +20,7 @@ function ageTone(minutes: number): string {
   return "bg-white/10 text-white";
 }
 
-export function KdsApp({ api }: { api: PosApi }) {
+export function KdsApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi }) {
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [role, setRole] = useState<Role>("kitchen");
   const [station, setStation] = useState<(typeof STATIONS)[number]>("all");
@@ -36,9 +38,10 @@ export function KdsApp({ api }: { api: PosApi }) {
 
   useEffect(() => {
     void refresh();
+    if (realtime) return realtime.subscribe(() => void refresh());
     const timer = setInterval(() => void refresh(), 5000);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, realtime]);
 
   const bump = async (order: OrderView) => {
     setBusyId(order.orderId);

@@ -10,7 +10,7 @@ from kiosk.domain.discounts import DiscountGrant
 from kiosk.domain.menu.catalog import Catalog
 from kiosk.domain.notifications import SmsProvider
 from kiosk.domain.orders.models import OrderSource, OrderType
-from kiosk.domain.ports import AuditLog, CartStore, Counter, OrderStore
+from kiosk.domain.ports import AuditLog, CartStore, Counter, EventPublisher, OrderStore
 
 
 @dataclass(frozen=True)
@@ -44,4 +44,5 @@ class OrderServiceDeps:
     clock: Clock
     tokens: OrderTokenCodec
     sms: SmsProvider
+    publisher: EventPublisher
     config: OrderServiceConfig

@@ -11,6 +11,7 @@ from kiosk.adapters.dynamodb.counter_repository import CounterRepository
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
 from kiosk.adapters.dynamodb.order_repository import OrderRepository
 from kiosk.adapters.dynamodb.table import get_table
+from kiosk.adapters.events_bus import InMemoryEventPublisher
 from kiosk.adapters.tokens import OrderTokenCodec
 from kiosk.config import get_settings
 from kiosk.domain.cart.service import CartService
@@ -77,6 +78,7 @@ def get_order_service(
             clock=clock,
             tokens=tokens,
             sms=FakeSmsProvider(),
+            publisher=InMemoryEventPublisher(),
             config=OrderServiceConfig(
                 branch_id=branch,
                 timezone_name=settings.business_timezone,

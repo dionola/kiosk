@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import type { BoardOrder } from "@kiosk/contracts";
 
+import type { RealtimeApi } from "@kiosk/realtime";
+
 import type { BoardApi } from "./api";
 
-export function BoardApp({ api }: { api: BoardApi }) {
+export function BoardApp({ api, realtime }: { api: BoardApi; realtime?: RealtimeApi }) {
   const [orders, setOrders] = useState<BoardOrder[]>([]);
   const [connected, setConnected] = useState(true);
 
@@ -22,12 +24,14 @@ export function BoardApp({ api }: { api: BoardApi }) {
       }
     };
     void load();
-    const timer = setInterval(() => void load(), 2000);
+    const timer = realtime ? null : setInterval(() => void load(), 2000);
+    const unsubscribe = realtime?.subscribe(() => void load());
     return () => {
       active = false;
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
+      unsubscribe?.();
     };
-  }, [api]);
+  }, [api, realtime]);
 
   const preparing = orders.filter((order) => order.status === "preparing");
   const ready = orders.filter((order) => order.status === "ready");

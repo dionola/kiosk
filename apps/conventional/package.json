@@ -29,7 +29,8 @@
     "qrcode": "^1.5.4",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@kiosk/realtime": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.5",

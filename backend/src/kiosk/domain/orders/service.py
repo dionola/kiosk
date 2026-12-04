@@ -36,6 +36,7 @@ class OrderService:
         self._clock = deps.clock
         self._tokens = deps.tokens
         self._sms = deps.sms
+        self._publisher = deps.publisher
         self._branch_id = deps.config.branch_id
         self._timezone = deps.config.timezone_name
         self._token_ttl_hours = deps.config.token_ttl_hours
@@ -138,6 +139,7 @@ class OrderService:
                 to_status=OrderStatus.PLACED.value,
             )
         )
+        self._publish(order, "order.placed")
         return order
 
     def get(self, order_id: str) -> Order:
@@ -191,6 +193,7 @@ class OrderService:
                 reason=reason,
             )
         )
+        self._publish(updated, "order.status_changed")
         return updated
 
     def apply_discount(
@@ -234,6 +237,7 @@ class OrderService:
                 reason=f"{discount.type.value} discount applied",
             )
         )
+        self._publish(updated, "order.discount_applied")
         return updated
 
     def record_payment(
@@ -273,7 +277,20 @@ class OrderService:
                 reason="counter payment",
             )
         )
+        self._publish(updated, "order.paid")
         return updated
+
+    def _publish(self, order: Order, event_type: str) -> None:
+        self._publisher.publish(
+            {
+                "type": event_type,
+                "orderId": order.order_id,
+                "branchId": order.branch_id,
+                "status": order.status.value,
+                "paymentStatus": order.payment_status.value,
+                "version": order.version,
+            }
+        )
 
     def issue_token(self, order: Order) -> tuple[str, datetime]:
         return self._tokens.issue(order.order_id, self._now(), self._token_ttl_hours)

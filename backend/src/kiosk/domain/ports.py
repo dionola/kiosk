@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.orders.audit import AuditRecord
@@ -27,6 +27,10 @@ class OrderStore(Protocol):
 
 class Counter(Protocol):
     def next_value(self, business_date: str, kind: str = "ORDER") -> int: ...
+
+
+class EventPublisher(Protocol):
+    def publish(self, event: dict[str, Any]) -> None: ...
 
 
 class AuditLog(Protocol):

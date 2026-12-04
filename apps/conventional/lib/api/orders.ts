@@ -23,6 +23,7 @@ import { buildPayments } from "../domain/payments";
 import { applyEvent } from "../domain/state-machine";
 import { issueOrderToken, verifyOrderToken } from "../domain/tokens";
 import { loadCartForOrder } from "./cart";
+import { publishOrderEvent } from "../server/events";
 
 const BRANCH_ID = "demo";
 
@@ -55,6 +56,17 @@ function pricingFor(order: OrderRow, lines: OrderLineRow[]): PriceBreakdown {
     total: order.total,
     lines: priced,
   };
+}
+
+async function publishOrder(order: OrderView, type: string): Promise<void> {
+  await publishOrderEvent({
+    type,
+    orderId: order.orderId,
+    branchId: order.branchId,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    version: order.version,
+  });
 }
 
 function view(order: OrderRow, lines: OrderLineRow[]): OrderView {
@@ -229,7 +241,9 @@ export async function createOrder(
     });
     if (!row) throw new Error("order transaction returned no row");
     const token = issueOrderToken(orderId);
-    return { order: view(row.order, row.lines), token: token.token, tokenExpiresAt: token.expiresAt.toISOString() };
+    const orderView = view(row.order, row.lines);
+    await publishOrder(orderView, "order.placed");
+    return { order: orderView, token: token.token, tokenExpiresAt: token.expiresAt.toISOString() };
   } catch (error) {
     const raced = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
     if (raced[0] && raced[0].requestHash === requestHash) {
@@ -320,7 +334,9 @@ export async function applyDiscount(
     reason: `${discount.type} discount applied`,
     occurredAt: now,
   });
-  return view(updated, lines);
+  const result = view(updated, lines);
+  await publishOrder(result, "order.discount_applied");
+  return result;
 }
 
 export async function recordPayment(
@@ -366,7 +382,9 @@ export async function recordPayment(
     reason: "counter payment",
     occurredAt: now,
   });
-  return view(updated, lines);
+  const result = view(updated, lines);
+  await publishOrder(result, "order.paid");
+  return result;
 }
 
 export async function getOrderRecord(orderId: string): Promise<OrderView> {
@@ -447,5 +465,7 @@ export async function transitionOrder(
     reason,
     occurredAt: now,
   });
-  return view(updated[0], lines);
+  const result = view(updated[0], lines);
+  await publishOrder(result, "order.status_changed");
+  return result;
 }

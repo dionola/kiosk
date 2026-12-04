@@ -11,6 +11,8 @@ import type {
 } from "@kiosk/contracts";
 import { Button, cn } from "@kiosk/ui";
 
+import type { RealtimeApi } from "@kiosk/realtime";
+
 import type { PosApi } from "./api";
 import { DiscountModal } from "./DiscountModal";
 import { OrderCard } from "./OrderCard";
@@ -27,7 +29,7 @@ const FILTERS: Array<{ label: string; value: "all" | OrderStatus }> = [
 
 const ROLES: Role[] = ["cashier", "kitchen", "manager"];
 
-export function PosApp({ api }: { api: PosApi }) {
+export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi }) {
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [role, setRole] = useState<Role>("cashier");
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
@@ -49,9 +51,10 @@ export function PosApp({ api }: { api: PosApi }) {
 
   useEffect(() => {
     void refresh();
+    if (realtime) return realtime.subscribe(() => void refresh());
     const timer = setInterval(() => void refresh(), 5000);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, realtime]);
 
   const act = async (order: OrderView, event: OrderEvent) => {
     let reason: string | null = null;

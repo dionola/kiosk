@@ -11,7 +11,8 @@
   "dependencies": {
     "@kiosk/contracts": "workspace:*",
     "@kiosk/ui": "workspace:*",
-    "@kiosk/receipt": "workspace:*"
+    "@kiosk/receipt": "workspace:*",
+    "@kiosk/realtime": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0",
