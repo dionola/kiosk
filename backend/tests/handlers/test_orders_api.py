@@ -94,6 +94,43 @@ def test_public_board_shows_preparing_numbers(client: TestClient) -> None:
     assert board.json()[0]["status"] == "preparing"
 
 
+def test_discount_and_counter_payment(client: TestClient) -> None:
+    created = _order(client, "pay-key")
+    order = created["order"]
+    discounted = client.post(
+        f"/v1/orders/{order['orderId']}/discount",
+        json={
+            "discount": {
+                "type": "senior",
+                "idNumber": "SC-123",
+                "name": "Lola",
+                "covers": 1,
+                "diners": 1,
+            },
+            "expectedVersion": order["version"],
+        },
+        headers={"X-Actor-Role": "cashier", "X-Actor-Id": "cashier-1"},
+    )
+    assert discounted.status_code == 200, discounted.text
+    assert discounted.json()["pricing"]["total"] == 6071
+    paid = client.post(
+        f"/v1/orders/{order['orderId']}/payments",
+        json={
+            "tenders": [{"method": "cash", "amount": 6071, "tendered": 7071}],
+            "expectedVersion": discounted.json()["version"],
+        },
+        headers={"X-Actor-Role": "cashier", "X-Actor-Id": "cashier-1"},
+    )
+    assert paid.status_code == 200, paid.text
+    body = paid.json()
+    assert body["paymentStatus"] == "paid"
+    assert body["payments"][0]["change"] == 1000
+    read = client.get(f"/v1/orders/{order['orderId']}", params={"token": created["token"]})
+    assert read.status_code == 200
+    assert read.json()["payments"][0]["amount"] == 6071
+    assert read.json()["discount"]["idNumber"] == "SC-123"
+
+
 def test_order_validation_and_token_rejection(client: TestClient) -> None:
     created = _order(client)
     order_id = created["order"]["orderId"]

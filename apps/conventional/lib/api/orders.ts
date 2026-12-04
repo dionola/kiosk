@@ -3,8 +3,10 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type {
   BoardOrder,
   CreateOrderInput,
+  DiscountGrant,
   OrderEvent,
   OrderView,
+  PaymentTender,
   PriceBreakdown,
   PricedLine,
   Role,
@@ -13,9 +15,10 @@ import type {
 import { db } from "../db";
 import { carts, counters, orderEvents, orderLines, orders } from "../db/schema";
 import { businessDate } from "../domain/business-date";
-import { ConflictError, NotFoundError, ValidationError } from "../domain/errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../domain/errors";
 import { hashPayload, hashValue, newId, orderIdFor } from "../domain/ids";
-import { priceLines } from "../domain/pricing";
+import { priceLines, pricePricedLines } from "../domain/pricing";
+import { buildPayments } from "../domain/payments";
 import { applyEvent } from "../domain/state-machine";
 import { issueOrderToken, verifyOrderToken } from "../domain/tokens";
 import { loadCartForOrder } from "./cart";
@@ -64,7 +67,18 @@ function view(order: OrderRow, lines: OrderLineRow[]): OrderView {
     orderType: order.orderType as OrderView["orderType"],
     source: order.source as OrderView["source"],
     tableId: order.tableId,
+    businessDate: order.businessDate,
     pricing: pricingFor(order, lines),
+    discount: order.discountType
+      ? {
+          type: order.discountType as DiscountGrant["type"],
+          idNumber: order.discountIdNumber ?? "",
+          name: order.discountName ?? "",
+          covers: order.discountCovers ?? 1,
+          diners: order.discountDiners ?? 1,
+        }
+      : null,
+    payments: order.payments ?? [],
     payLaterAllowed: order.payLaterAllowed,
     cancelReason: order.cancelReason,
     createdAt: order.createdAt.toISOString(),
@@ -252,6 +266,101 @@ export async function listBoard(): Promise<BoardOrder[]> {
     status: row.status as BoardOrder["status"],
     updatedAt: row.updatedAt.toISOString(),
   }));
+}
+
+export async function applyDiscount(
+  orderId: string,
+  discount: DiscountGrant,
+  expectedVersion: number,
+  role: Role,
+): Promise<OrderView> {
+  if (role !== "cashier" && role !== "manager") throw new ForbiddenError("cashier or manager only");
+  const { order, lines } = await loadOrder(orderId);
+  if (order.version !== expectedVersion) throw new ConflictError("Order changed; reload and retry");
+  if (order.paymentStatus !== "unpaid") throw new ConflictError("Discount must be applied before payment");
+  if (order.status === "cancelled") throw new ForbiddenError("Cannot discount a cancelled order");
+  const current = view(order, lines);
+  const pricing = pricePricedLines(current.pricing.lines, discount);
+  const now = new Date();
+  const [updated] = await db
+    .update(orders)
+    .set({
+      subtotal: pricing.subtotal,
+      vatableSale: pricing.vatableSale,
+      vatExemptSale: pricing.vatExemptSale,
+      zeroRatedSale: pricing.zeroRatedSale,
+      vatAmount: pricing.vatAmount,
+      discount: pricing.discount,
+      total: pricing.total,
+      discountType: discount.type,
+      discountIdNumber: discount.idNumber,
+      discountName: discount.name,
+      discountCovers: discount.covers,
+      discountDiners: discount.diners,
+      version: order.version + 1,
+      updatedAt: now,
+    })
+    .where(and(eq(orders.id, orderId), eq(orders.version, expectedVersion)))
+    .returning();
+  if (!updated) throw new ConflictError("Order changed; reload and retry");
+  await db.insert(orderEvents).values({
+    id: newId("evt"),
+    orderId,
+    event: "order.discount_applied",
+    actorId: `${role}-pos`,
+    actorRole: role,
+    fromStatus: order.status,
+    toStatus: updated.status,
+    reason: `${discount.type} discount applied`,
+    occurredAt: now,
+  });
+  return view(updated, lines);
+}
+
+export async function recordPayment(
+  orderId: string,
+  tenders: PaymentTender[],
+  expectedVersion: number,
+  role: Role,
+): Promise<OrderView> {
+  const { order, lines } = await loadOrder(orderId);
+  if (order.version !== expectedVersion) throw new ConflictError("Order changed; reload and retry");
+  if (order.paymentStatus !== "unpaid") throw new ConflictError("Order is already paid");
+  applyEvent(
+    {
+      status: order.status as OrderView["status"],
+      paymentStatus: order.paymentStatus as OrderView["paymentStatus"],
+      payLaterAllowed: order.payLaterAllowed,
+      cancelReason: order.cancelReason,
+    },
+    "pay",
+    role,
+  );
+  const payments = buildPayments(tenders, order.total);
+  const now = new Date();
+  const [updated] = await db
+    .update(orders)
+    .set({
+      paymentStatus: "paid",
+      payments: [...(order.payments ?? []), ...payments],
+      version: order.version + 1,
+      updatedAt: now,
+    })
+    .where(and(eq(orders.id, orderId), eq(orders.version, expectedVersion)))
+    .returning();
+  if (!updated) throw new ConflictError("Order changed; reload and retry");
+  await db.insert(orderEvents).values({
+    id: newId("evt"),
+    orderId,
+    event: "order.paid",
+    actorId: `${role}-pos`,
+    actorRole: role,
+    fromStatus: order.status,
+    toStatus: updated.status,
+    reason: "counter payment",
+    occurredAt: now,
+  });
+  return view(updated, lines);
 }
 
 export async function getOrder(orderId: string, token: string): Promise<OrderView> {

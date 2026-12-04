@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from kiosk.api.deps import get_actor, get_order_service
 from kiosk.api.schemas import (
+    DiscountRequest,
     OrderCreatedResponse,
     OrderCreateRequest,
     OrderView,
+    PaymentRequest,
     TransitionRequest,
     TransitionResponse,
 )
@@ -74,6 +76,40 @@ def get_order(
     """Customer status lookup with a signed order token."""
     service.verify_token(order_id, token)
     return OrderView.from_order(service.get(order_id))
+
+
+@router.post("/{order_id}/discount", response_model=OrderView)
+def apply_discount(
+    order_id: str,
+    body: DiscountRequest,
+    service: OrderServiceDep,
+    actor: ActorDep,
+) -> OrderView:
+    """Staff-only senior/PWD discount, before payment."""
+    order = service.apply_discount(
+        order_id=order_id,
+        discount=body.discount,
+        actor=actor,
+        expected_version=body.expected_version,
+    )
+    return OrderView.from_order(order)
+
+
+@router.post("/{order_id}/payments", response_model=OrderView)
+def record_payment(
+    order_id: str,
+    body: PaymentRequest,
+    service: OrderServiceDep,
+    actor: ActorDep,
+) -> OrderView:
+    """Record counter tenders and mark the order paid."""
+    order = service.record_payment(
+        order_id=order_id,
+        tenders=body.tenders,
+        actor=actor,
+        expected_version=body.expected_version,
+    )
+    return OrderView.from_order(order)
 
 
 @router.post("/{order_id}/transitions", response_model=TransitionResponse)

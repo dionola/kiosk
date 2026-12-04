@@ -17,6 +17,7 @@ from kiosk.domain.orders.models import (
     OrderType,
     PaymentStatus,
 )
+from kiosk.domain.payments import Payment, PaymentTender
 from kiosk.domain.pricing import PriceBreakdown
 
 
@@ -75,7 +76,10 @@ class OrderView(CamelModel):
     order_type: OrderType
     source: OrderSource
     table_id: str | None
+    business_date: str
     pricing: PriceBreakdown
+    discount: DiscountGrant | None
+    payments: list[Payment]
     pay_later_allowed: bool
     cancel_reason: str | None
     created_at: datetime
@@ -94,7 +98,10 @@ class OrderView(CamelModel):
             order_type=order.order_type,
             source=order.source,
             table_id=order.table_id,
+            business_date=order.business_date,
             pricing=order.pricing,
+            discount=order.discount,
+            payments=order.payments,
             pay_later_allowed=order.pay_later_allowed,
             cancel_reason=order.cancel_reason,
             created_at=order.created_at,
@@ -117,6 +124,16 @@ class TransitionRequest(CamelModel):
 
 class TransitionResponse(CamelModel):
     order: OrderView
+
+
+class DiscountRequest(CamelModel):
+    discount: DiscountGrant
+    expected_version: int
+
+
+class PaymentRequest(CamelModel):
+    tenders: list[PaymentTender]
+    expected_version: int
 
 
 class AvailabilityRequest(CamelModel):

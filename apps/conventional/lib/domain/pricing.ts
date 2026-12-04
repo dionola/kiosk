@@ -87,6 +87,15 @@ export function priceLines(
   return discount ? discounted(priced, subtotal, discount) : standard(priced, subtotal);
 }
 
+export function pricePricedLines(
+  lines: PricedLine[],
+  discount?: DiscountGrant | null,
+): PriceBreakdown {
+  if (lines.length === 0) throw new ValidationError("Order has no lines");
+  const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+  return discount ? discounted(lines, subtotal, discount) : standard(lines, subtotal);
+}
+
 export function discountGrant(input: {
   type: "senior" | "pwd";
   idNumber: string;

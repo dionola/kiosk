@@ -27,7 +27,8 @@
     "@kiosk/pos": "workspace:*",
     "@kiosk/board": "workspace:*",
     "@kiosk/admin": "workspace:*",
-    "@kiosk/status": "workspace:*"
+    "@kiosk/status": "workspace:*",
+    "@kiosk/receipt": "workspace:*"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "6.10.0",

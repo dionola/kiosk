@@ -23,7 +23,8 @@
     "@kiosk/pos": "workspace:*",
     "@kiosk/board": "workspace:*",
     "@kiosk/admin": "workspace:*",
-    "@kiosk/status": "workspace:*"
+    "@kiosk/status": "workspace:*",
+    "@kiosk/receipt": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

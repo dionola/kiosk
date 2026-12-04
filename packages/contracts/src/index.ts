@@ -106,6 +106,7 @@ export type OrderEvent =
 export type Role = "cashier" | "kitchen" | "manager" | "system";
 
 export type DiscountType = "senior" | "pwd";
+export type PaymentMethod = "cash" | "gcash" | "maya" | "other";
 
 export interface DiscountGrant {
   type: DiscountType;
@@ -113,6 +114,23 @@ export interface DiscountGrant {
   name: string;
   covers: number;
   diners: number;
+}
+
+export interface PaymentTender {
+  method: PaymentMethod;
+  amount: number;
+  tendered?: number | null;
+  reference?: string | null;
+}
+
+export interface PaymentView {
+  id: string;
+  method: PaymentMethod;
+  amount: number;
+  tendered: number;
+  change: number;
+  reference: string | null;
+  createdAt: string;
 }
 
 export interface OrderView {
@@ -125,7 +143,10 @@ export interface OrderView {
   orderType: OrderType;
   source: OrderSource;
   tableId: string | null;
+  businessDate: string;
   pricing: PriceBreakdown;
+  discount: DiscountGrant | null;
+  payments: PaymentView[];
   payLaterAllowed: boolean;
   cancelReason: string | null;
   createdAt: string;
@@ -138,6 +159,12 @@ export interface OrderCreatedResponse {
   token: string;
   tokenExpiresAt: string;
 }
+
+export const DEMO_BUSINESS = {
+  name: "Kubo Kitchen (Demo)",
+  tin: "000-000-000-000",
+  address: "Demo branch · Philippines",
+} as const;
 
 export interface ApiErrorBody {
   error: {

@@ -51,3 +51,20 @@ export const transitionSchema = z.object({
 export const roleSchema = z.enum(["cashier", "kitchen", "manager", "system"]);
 
 export const availabilitySchema = z.object({ available: z.boolean() });
+
+export const discountRequestSchema = z.object({
+  discount: discountSchema,
+  expectedVersion: z.number().int().min(1),
+});
+
+export const paymentTenderSchema = z.object({
+  method: z.enum(["cash", "gcash", "maya", "other"]),
+  amount: z.number().int().positive(),
+  tendered: z.number().int().positive().nullable().optional(),
+  reference: z.string().max(120).nullable().optional(),
+});
+
+export const recordPaymentSchema = z.object({
+  tenders: z.array(paymentTenderSchema).min(1),
+  expectedVersion: z.number().int().min(1),
+});

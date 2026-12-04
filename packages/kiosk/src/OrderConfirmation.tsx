@@ -25,7 +25,9 @@ export function OrderConfirmation({
           {formatMoney(created.order.pricing.total)}
         </p>
         <p className="text-sm text-neutral-500">
-          Watch the board for “Preparing” and “Ready to serve”.
+          {created.order.paymentStatus === "unpaid"
+            ? "Please pay at the counter. Your order starts once payment is recorded."
+            : "Watch the board for “Preparing” and “Ready to serve”."}
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">

@@ -1,4 +1,10 @@
-import type { OrderEvent, OrderView, Role } from "@kiosk/contracts";
+import type {
+  DiscountGrant,
+  OrderEvent,
+  OrderView,
+  PaymentTender,
+  Role,
+} from "@kiosk/contracts";
 
 export interface PosApi {
   listOrders(role: Role): Promise<OrderView[]>;
@@ -8,5 +14,17 @@ export interface PosApi {
     expectedVersion: number,
     role: Role,
     reason?: string | null,
+  ): Promise<OrderView>;
+  applyDiscount(
+    orderId: string,
+    discount: DiscountGrant,
+    expectedVersion: number,
+    role: Role,
+  ): Promise<OrderView>;
+  recordPayment(
+    orderId: string,
+    tenders: PaymentTender[],
+    expectedVersion: number,
+    role: Role,
   ): Promise<OrderView>;
 }

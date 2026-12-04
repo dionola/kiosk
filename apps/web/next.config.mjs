@@ -9,7 +9,7 @@ const nextConfig = {
   trailingSlash: true,
   reactStrictMode: true,
   outputFileTracingRoot: root,
-  transpilePackages: ["@kiosk/ui", "@kiosk/contracts", "@kiosk/kiosk", "@kiosk/pos", "@kiosk/board", "@kiosk/admin", "@kiosk/status"],
+  transpilePackages: ["@kiosk/ui", "@kiosk/contracts", "@kiosk/kiosk", "@kiosk/pos", "@kiosk/board", "@kiosk/admin", "@kiosk/status", "@kiosk/receipt"],
   images: {
     unoptimized: true,
   },

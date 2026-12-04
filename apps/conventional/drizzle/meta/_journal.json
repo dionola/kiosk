@@ -8,6 +8,13 @@
       "when": 1796380477458,
       "tag": "0000_nostalgic_eddie_brock",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796417154067,
+      "tag": "0001_nappy_random",
+      "breakpoints": true
     }
   ]
 }

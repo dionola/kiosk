@@ -144,3 +144,16 @@ def price_cart(
 ) -> PriceBreakdown:
     """Price a cart snapshot."""
     return price_lines(cart.lines, catalog, discount)
+
+
+def price_priced_lines(
+    lines: list[PricedLine],
+    discount: DiscountGrant | None = None,
+) -> PriceBreakdown:
+    """Reprice an existing order snapshot without touching the catalog."""
+    if not lines:
+        raise ValidationError("Order has no lines")
+    subtotal = sum((Money(line.line_total) for line in lines), Money.zero())
+    if discount is None:
+        return _standard_breakdown(subtotal, lines)
+    return _discount_breakdown(lines, subtotal, discount)

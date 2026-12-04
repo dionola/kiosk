@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { PaymentView } from "@kiosk/contracts";
 import {
   boolean,
   index,
@@ -144,6 +145,7 @@ export const orders = pgTable(
     discountName: text("discount_name"),
     discountCovers: integer("discount_covers"),
     discountDiners: integer("discount_diners"),
+    payments: jsonb("payments").$type<PaymentView[]>().notNull().default([]),
     payLaterAllowed: boolean("pay_later_allowed").notNull().default(false),
     cancelReason: text("cancel_reason"),
     correlationId: text("correlation_id").notNull(),

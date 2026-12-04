@@ -1,11 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { OrderEvent, OrderStatus, OrderView, Role } from "@kiosk/contracts";
+import type {
+  DiscountGrant,
+  OrderEvent,
+  OrderStatus,
+  OrderView,
+  PaymentTender,
+  Role,
+} from "@kiosk/contracts";
 import { Button, cn } from "@kiosk/ui";
 
 import type { PosApi } from "./api";
+import { DiscountModal } from "./DiscountModal";
 import { OrderCard } from "./OrderCard";
+import { PaymentModal } from "./PaymentModal";
+import { ReceiptModal } from "./ReceiptModal";
 
 const FILTERS: Array<{ label: string; value: "all" | OrderStatus }> = [
   { label: "All", value: "all" },
@@ -22,6 +32,9 @@ export function PosApp({ api }: { api: PosApi }) {
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [payOrder, setPayOrder] = useState<OrderView | null>(null);
+  const [discountOrder, setDiscountOrder] = useState<OrderView | null>(null);
+  const [receiptOrder, setReceiptOrder] = useState<OrderView | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -51,6 +64,50 @@ export function PosApp({ api }: { api: PosApi }) {
       setOrders((current) => current.map((item) => (item.orderId === updated.orderId ? updated : item)));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Action failed");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const replaceOrder = (updated: OrderView) =>
+    setOrders((current) => current.map((item) => (item.orderId === updated.orderId ? updated : item)));
+
+  const takePayment = async (tenders: PaymentTender[]) => {
+    if (!payOrder) return;
+    setBusyId(payOrder.orderId);
+    setError(null);
+    try {
+      const updated = await api.recordPayment(
+        payOrder.orderId,
+        tenders,
+        payOrder.version,
+        role,
+      );
+      replaceOrder(updated);
+      setPayOrder(null);
+      setReceiptOrder(updated);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Payment failed");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const applyDiscount = async (discount: DiscountGrant) => {
+    if (!discountOrder) return;
+    setBusyId(discountOrder.orderId);
+    setError(null);
+    try {
+      const updated = await api.applyDiscount(
+        discountOrder.orderId,
+        discount,
+        discountOrder.version,
+        role,
+      );
+      replaceOrder(updated);
+      setDiscountOrder(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not apply discount");
     } finally {
       setBusyId(null);
     }
@@ -131,9 +188,32 @@ export function PosApp({ api }: { api: PosApi }) {
               role={role}
               busy={busyId === order.orderId}
               onAction={(event) => void act(order, event)}
+              onPay={() => setPayOrder(order)}
+              onDiscount={() => setDiscountOrder(order)}
+              onReceipt={() => setReceiptOrder(order)}
             />
           ))}
         </section>
+      )}
+
+      {payOrder && (
+        <PaymentModal
+          order={payOrder}
+          busy={busyId === payOrder.orderId}
+          onClose={() => setPayOrder(null)}
+          onSubmit={(tenders) => void takePayment(tenders)}
+        />
+      )}
+      {discountOrder && (
+        <DiscountModal
+          order={discountOrder}
+          busy={busyId === discountOrder.orderId}
+          onClose={() => setDiscountOrder(null)}
+          onSubmit={(discount) => void applyDiscount(discount)}
+        />
+      )}
+      {receiptOrder && (
+        <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />
       )}
     </main>
   );

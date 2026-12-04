@@ -25,6 +25,9 @@ importers:
       '@kiosk/pos':
         specifier: workspace:*
         version: link:../../packages/pos
+      '@kiosk/receipt':
+        specifier: workspace:*
+        version: link:../../packages/receipt
       '@kiosk/status':
         specifier: workspace:*
         version: link:../../packages/status
@@ -122,6 +125,9 @@ importers:
       '@kiosk/pos':
         specifier: workspace:*
         version: link:../../packages/pos
+      '@kiosk/receipt':
+        specifier: workspace:*
+        version: link:../../packages/receipt
       '@kiosk/status':
         specifier: workspace:*
         version: link:../../packages/status
@@ -300,6 +306,34 @@ importers:
       '@kiosk/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@kiosk/receipt':
+        specifier: workspace:*
+        version: link:../receipt
+      '@kiosk/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@types/react':
+        specifier: 19.2.0
+        version: 19.2.0
+      '@types/react-dom':
+        specifier: 19.2.0
+        version: 19.2.0(@types/react@19.2.0)
+      react:
+        specifier: 19.2.0
+        version: 19.2.0
+      react-dom:
+        specifier: 19.2.0
+        version: 19.2.0(react@19.2.0)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/receipt:
+    dependencies:
+      '@kiosk/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@kiosk/ui':
         specifier: workspace:*
         version: link:../ui
@@ -325,6 +359,9 @@ importers:
       '@kiosk/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@kiosk/receipt':
+        specifier: workspace:*
+        version: link:../receipt
       '@kiosk/ui':
         specifier: workspace:*
         version: link:../ui

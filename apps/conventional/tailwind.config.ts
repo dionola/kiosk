@@ -11,6 +11,7 @@ const config: Config = {
     "../../packages/board/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/admin/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/status/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/receipt/src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {

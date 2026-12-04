@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { OrderStatus, OrderView } from "@kiosk/contracts";
-import { cn, formatMoney } from "@kiosk/ui";
+import { PrintButton, Receipt } from "@kiosk/receipt";
+import { cn } from "@kiosk/ui";
 
 import type { StatusApi } from "./api";
 
@@ -101,38 +102,16 @@ export function OrderStatusApp({
         </ol>
       )}
 
-      <section className="rounded-3xl border border-neutral-200 bg-white p-5">
-        <h2 className="mb-3 text-lg font-black">Your items</h2>
-        <ul className="space-y-2 text-sm">
-          {order.pricing.lines.map((line) => (
-            <li key={line.lineId} className="flex justify-between gap-3">
-              <span>
-                {line.quantity}× {line.name}
-                {line.optionNames.length > 0 && (
-                  <span className="block text-xs text-neutral-500">{line.optionNames.join(", ")}</span>
-                )}
-                {line.notes && <span className="block text-xs italic text-neutral-500">{line.notes}</span>}
-              </span>
-              <span className="font-semibold">{formatMoney(line.lineTotal)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rounded-3xl border border-neutral-200 bg-white p-5 text-sm">
-        <h2 className="mb-3 text-lg font-black">Receipt</h2>
-        <Row label="VATable sale" value={formatMoney(order.pricing.vatableSale)} />
-        <Row label="VAT-exempt sale" value={formatMoney(order.pricing.vatExemptSale)} />
-        <Row label="VAT (12%)" value={formatMoney(order.pricing.vatAmount)} />
-        <Row label="Discount" value={`−${formatMoney(order.pricing.discount)}`} />
-        <div className="mt-3 flex justify-between border-t border-neutral-200 pt-3 text-lg font-black">
-          <span>Total</span>
-          <span>{formatMoney(order.pricing.total)}</span>
-        </div>
-        <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-          Payment: {order.paymentStatus}
+      {order.paymentStatus === "unpaid" && order.status !== "cancelled" && (
+        <p className="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+          Please pay at the counter. Your order will start once payment is recorded.
         </p>
-      </section>
+      )}
+
+      <Receipt order={order} />
+      <div className="no-print">
+        <PrintButton label="Print / save receipt" />
+      </div>
     </main>
   );
 }

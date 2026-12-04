@@ -8,12 +8,20 @@ from kiosk.adapters.clock import business_date
 from kiosk.adapters.ids import hash_payload, hash_value, order_id_for
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.discounts import DiscountGrant
-from kiosk.domain.errors import ConflictError, NotFoundError, ValidationError
+from kiosk.domain.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from kiosk.domain.orders.audit import AuditRecord
 from kiosk.domain.orders.commands import CreateOrder, OrderServiceDeps
-from kiosk.domain.orders.models import Order, OrderEvent, OrderSource, OrderStatus, OrderType
-from kiosk.domain.orders.state_machine import Actor, apply_event
-from kiosk.domain.pricing import price_cart
+from kiosk.domain.orders.models import (
+    Order,
+    OrderEvent,
+    OrderSource,
+    OrderStatus,
+    OrderType,
+    PaymentStatus,
+)
+from kiosk.domain.orders.state_machine import Actor, Role, apply_event
+from kiosk.domain.payments import PaymentTender, build_payments
+from kiosk.domain.pricing import price_cart, price_priced_lines
 
 
 class OrderService:
@@ -164,6 +172,88 @@ class OrderService:
                 from_status=current.status.value,
                 to_status=updated.status.value,
                 reason=reason,
+            )
+        )
+        return updated
+
+    def apply_discount(
+        self,
+        *,
+        order_id: str,
+        discount: DiscountGrant,
+        actor: Actor,
+        expected_version: int,
+    ) -> Order:
+        if actor.role not in {Role.CASHIER, Role.MANAGER}:
+            raise ForbiddenError("cashier or manager only")
+        current = self.get(order_id)
+        if current.version != expected_version:
+            raise ConflictError("Order changed; reload and retry")
+        if current.payment_status is not PaymentStatus.UNPAID:
+            raise ConflictError("Discount must be applied before payment")
+        if current.status is OrderStatus.CANCELLED:
+            raise ForbiddenError("Cannot discount a cancelled order")
+        now = self._now()
+        pricing = price_priced_lines(current.pricing.lines, discount)
+        updated = current.model_copy(
+            update={
+                "discount": discount,
+                "pricing": pricing,
+                "version": current.version + 1,
+                "updated_at": now,
+            }
+        )
+        self._orders.save(updated, current.version)
+        self._audit.record(
+            AuditRecord(
+                order_id=order_id,
+                business_date=current.business_date,
+                event="order.discount_applied",
+                actor_id=actor.id,
+                actor_role=actor.role.value,
+                occurred_at=now,
+                from_status=current.status.value,
+                to_status=updated.status.value,
+                reason=f"{discount.type.value} discount applied",
+            )
+        )
+        return updated
+
+    def record_payment(
+        self,
+        *,
+        order_id: str,
+        tenders: list[PaymentTender],
+        actor: Actor,
+        expected_version: int,
+    ) -> Order:
+        current = self.get(order_id)
+        if current.version != expected_version:
+            raise ConflictError("Order changed; reload and retry")
+        if current.payment_status is not PaymentStatus.UNPAID:
+            raise ConflictError("Order is already paid")
+        now = self._now()
+        paid = apply_event(current, OrderEvent.PAY, actor)
+        payments = build_payments(tenders, current.pricing.total, now)
+        updated = paid.model_copy(
+            update={
+                "payments": [*current.payments, *payments],
+                "version": current.version + 1,
+                "updated_at": now,
+            }
+        )
+        self._orders.save(updated, current.version)
+        self._audit.record(
+            AuditRecord(
+                order_id=order_id,
+                business_date=current.business_date,
+                event="order.paid",
+                actor_id=actor.id,
+                actor_role=actor.role.value,
+                occurred_at=now,
+                from_status=current.status.value,
+                to_status=updated.status.value,
+                reason="counter payment",
             )
         )
         return updated

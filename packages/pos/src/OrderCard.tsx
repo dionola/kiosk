@@ -22,11 +22,17 @@ export function OrderCard({
   role,
   busy,
   onAction,
+  onPay,
+  onDiscount,
+  onReceipt,
 }: {
   order: OrderView;
   role: Role;
   busy: boolean;
-  onAction: (event: "pay" | "start_preparing" | "mark_ready" | "mark_served" | "cancel") => void;
+  onAction: (event: "start_preparing" | "mark_ready" | "mark_served" | "cancel") => void;
+  onPay: () => void;
+  onDiscount: () => void;
+  onReceipt: () => void;
 }) {
   const unpaid = order.paymentStatus === "unpaid";
   const canStart = !unpaid || order.payLaterAllowed;
@@ -71,8 +77,18 @@ export function OrderCard({
         <span className="font-black">{formatMoney(order.pricing.total)}</span>
         <div className="flex flex-wrap justify-end gap-2">
           {unpaid && canPay && (
-            <Button size="md" variant="secondary" disabled={busy} onClick={() => onAction("pay")}>
-              Mark paid
+            <>
+              <Button size="md" variant="ghost" disabled={busy} onClick={onDiscount}>
+                Senior/PWD
+              </Button>
+              <Button size="md" variant="secondary" disabled={busy} onClick={onPay}>
+                Take payment
+              </Button>
+            </>
+          )}
+          {!unpaid && canPay && (
+            <Button size="md" variant="ghost" disabled={busy} onClick={onReceipt}>
+              Receipt
             </Button>
           )}
           {order.status === "placed" && (
