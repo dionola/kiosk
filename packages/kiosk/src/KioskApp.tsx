@@ -10,7 +10,7 @@ import { ItemCustomizer, type CustomizerResult } from "./ItemCustomizer";
 import { MenuGrid } from "./MenuGrid";
 import { OrderConfirmation } from "./OrderConfirmation";
 
-export function KioskApp({ api }: { api: KioskApi }) {
+export function KioskApp({ api, tableId }: { api: KioskApi; tableId?: string }) {
   const [menu, setMenu] = useState<Menu | null>(null);
   const [cart, setCart] = useState<CartView | null>(null);
   const [categoryId, setCategoryId] = useState("all");
@@ -73,7 +73,7 @@ export function KioskApp({ api }: { api: KioskApi }) {
   const checkout = () => {
     if (!cart) return;
     void run(async () => {
-      setCreated(await api.createOrder({ sessionId: cart.sessionId, orderType }));
+      setCreated(await api.createOrder({ sessionId: cart.sessionId, orderType, tableId: tableId ?? null }));
     });
   };
 
@@ -97,7 +97,9 @@ export function KioskApp({ api }: { api: KioskApi }) {
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-4 p-4 lg:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-brand-red p-5 text-white shadow-lg">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-yellow">Kubo Kitchen</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-yellow">
+            Kubo Kitchen {tableId ? `· Table ${tableId}` : ""}
+          </p>
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Order here</h1>
         </div>
         <div className="flex items-center gap-3">

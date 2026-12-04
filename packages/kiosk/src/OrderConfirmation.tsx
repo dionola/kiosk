@@ -20,7 +20,8 @@ export function OrderConfirmation({
       <div className="space-y-1">
         <h1 className="text-3xl font-black">Salamat! Your order is in.</h1>
         <p className="text-neutral-600">
-          {created.order.orderType === "dine-in" ? "Dine in" : "Take out"} ·{" "}
+          {created.order.orderType === "dine-in" ? "Dine in" : "Take out"}
+          {created.order.tableId ? ` · Table ${created.order.tableId}` : ""} ·{" "}
           {formatMoney(created.order.pricing.total)}
         </p>
         <p className="text-sm text-neutral-500">

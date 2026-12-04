@@ -21,7 +21,8 @@
     "react-dom": "19.2.0",
     "@kiosk/kiosk": "workspace:*",
     "@kiosk/pos": "workspace:*",
-    "@kiosk/board": "workspace:*"
+    "@kiosk/board": "workspace:*",
+    "@kiosk/admin": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

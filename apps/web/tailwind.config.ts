@@ -8,6 +8,7 @@ const config: Config = {
     "../../packages/kiosk/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/pos/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/board/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/admin/src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {

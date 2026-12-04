@@ -49,3 +49,5 @@ export const transitionSchema = z.object({
 });
 
 export const roleSchema = z.enum(["cashier", "kitchen", "manager", "system"]);
+
+export const availabilitySchema = z.object({ available: z.boolean() });

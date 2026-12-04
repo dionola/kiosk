@@ -1,5 +1,7 @@
 import type { Menu, MenuItem, OptionGroup } from "@kiosk/contracts";
 
+import { eq } from "drizzle-orm";
+
 import { db } from "../db";
 import {
   categories,
@@ -10,6 +12,19 @@ import {
   options,
 } from "../db/schema";
 import { NotFoundError } from "../domain/errors";
+
+export async function setAvailability(
+  itemId: string,
+  available: boolean,
+): Promise<{ id: string; available: boolean }> {
+  const [updated] = await db
+    .update(menuItems)
+    .set({ available })
+    .where(eq(menuItems.id, itemId))
+    .returning({ id: menuItems.id, available: menuItems.available });
+  if (!updated) throw new NotFoundError("Menu item not found");
+  return updated;
+}
 
 export async function loadMenu(): Promise<Menu> {
   const [meta] = await db.select().from(menuMeta).limit(1);
@@ -40,7 +55,15 @@ export async function loadMenu(): Promise<Menu> {
         })),
     };
   }
-  const items: MenuItem[] = itemRows.map((item) => ({
+  const categoryOrder = new Map(categoryRows.map((category) => [category.id, category.sequence]));
+  const items: MenuItem[] = [...itemRows]
+    .sort(
+      (left, right) =>
+        (categoryOrder.get(left.categoryId) ?? 0) - (categoryOrder.get(right.categoryId) ?? 0) ||
+        left.sequence - right.sequence ||
+        left.name.localeCompare(right.name),
+    )
+    .map((item) => ({
     id: item.id,
     categoryId: item.categoryId,
     name: item.name,

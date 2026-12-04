@@ -2,12 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
 from kiosk.api.deps import get_menu_repository
+from kiosk.api.schemas import AvailabilityRequest
 from kiosk.domain.menu.errors import MenuNotFoundError
 from kiosk.domain.menu.models import Menu, MenuItem
+from kiosk.domain.orders.state_machine import Role
 
 router = APIRouter(prefix="/v1/menu", tags=["menu"])
 
@@ -30,6 +32,22 @@ def get_item(item_id: str, repository: Repository) -> MenuItem:
     if item is None:
         raise HTTPException(status_code=404, detail="Menu item not found")
     return item
+
+
+@router.patch("/items/{item_id}", response_model=MenuItem)
+def set_availability(
+    item_id: str,
+    body: AvailabilityRequest,
+    repository: Repository,
+    x_actor_role: Annotated[Role, Header(alias="X-Actor-Role")],
+) -> MenuItem:
+    """Manager-only sold-out toggle."""
+    if x_actor_role is not Role.MANAGER:
+        raise HTTPException(status_code=403, detail="manager only")
+    try:
+        return repository.set_availability(item_id, body.available)
+    except MenuNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Menu item not found") from error
 
 
 @router.get("/search", response_model=list[MenuItem])

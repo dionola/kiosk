@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from boto3.dynamodb.conditions import Key
+from botocore.exceptions import ClientError
 
 from kiosk.domain.menu.catalog import Catalog
 from kiosk.domain.menu.errors import MenuNotFoundError
@@ -118,6 +119,22 @@ class MenuRepository:
             option_groups={group.id: group for group in groups},
             items=items,
         )
+
+    def set_availability(self, item_id: str, available: bool) -> MenuItem:
+        """Toggle one item without republishing the whole menu."""
+        try:
+            response = self._table.update_item(
+                Key={"PK": self._pk, "SK": f"MENU#ITEM#{item_id}"},
+                UpdateExpression="SET available = :available",
+                ConditionExpression="attribute_exists(PK)",
+                ExpressionAttributeValues={":available": available},
+                ReturnValues="ALL_NEW",
+            )
+        except ClientError as error:
+            if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                raise MenuNotFoundError(f"menu item {item_id} not found") from error
+            raise
+        return MenuItem.model_validate(response["Attributes"])
 
     def get_catalog(self) -> Catalog:
         """Return the enriched catalog used by search and the agent."""

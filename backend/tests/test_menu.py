@@ -47,6 +47,28 @@ def test_search_limit_and_empty_result(client: TestClient) -> None:
     assert response.json() == []
 
 
+def test_manager_can_toggle_availability(client: TestClient) -> None:
+    response = client.patch(
+        "/v1/menu/items/1-pc-chickenjoy",
+        json={"available": False},
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert response.status_code == 200
+    assert response.json()["available"] is False
+    forbidden = client.patch(
+        "/v1/menu/items/1-pc-chickenjoy",
+        json={"available": True},
+        headers={"X-Actor-Role": "cashier"},
+    )
+    assert forbidden.status_code == 403
+    missing = client.patch(
+        "/v1/menu/items/does-not-exist",
+        json={"available": False},
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert missing.status_code == 404
+
+
 def test_menu_not_published(table: TableResource) -> None:
     with TestClient(create_app()) as client:
         response = client.get("/v1/menu")

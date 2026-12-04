@@ -14,9 +14,12 @@ Shared:
 
 ## Status
 
-The **kiosk, POS, kitchen display and public board work in both tracks**:
+The **six surfaces are live in both tracks**:
 
-menu → customizer → cart → order → POS queue → kitchen bump → board.
+kiosk / phone → POS → kitchen display → board, plus a manager menu-availability screen.
+
+Phone ordering is the same kiosk UI at `/order?table=12`. Admin currently toggles availability; full menu
+editing, images and discounts come in phase 3.
 
 The conventional track uses local PostgreSQL + Drizzle; the serverless track uses the Python API and
 DynamoDB (Moto locally). Both return the same contracts and share the kiosk, POS, KDS and board UI.

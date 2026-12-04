@@ -25,7 +25,8 @@
     "zod": "4.6.7",
     "@kiosk/kiosk": "workspace:*",
     "@kiosk/pos": "workspace:*",
-    "@kiosk/board": "workspace:*"
+    "@kiosk/board": "workspace:*",
+    "@kiosk/admin": "workspace:*"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "6.10.0",

@@ -119,6 +119,10 @@ class TransitionResponse(CamelModel):
     order: OrderView
 
 
+class AvailabilityRequest(CamelModel):
+    available: bool
+
+
 class BoardOrderView(CamelModel):
     order_id: str
     order_number: int
