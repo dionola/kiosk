@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,4 +40,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 
 app = create_app()
-handler: Mangum = Mangum(app, lifespan="off")
+
+
+@lru_cache(maxsize=1)
+def get_handler() -> Mangum:
+    """Construct Mangum on first invocation, not at import time."""
+    return Mangum(app, lifespan="off")
+
+
+def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
+    return get_handler()(event, context)
