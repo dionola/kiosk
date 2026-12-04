@@ -4,6 +4,8 @@ import type {
   MenuItem,
   MenuItemCreateInput,
   MenuItemUpdateResult,
+  OptionGroup,
+  OptionGroupPatch,
 } from "@kiosk/contracts";
 import type { AdminApi } from "@kiosk/admin";
 
@@ -42,5 +44,11 @@ export const adminApi: AdminApi = {
     request<MenuItemUpdateResult>(`/v1/menu/items/${itemId}`, {
       method: "DELETE",
       headers: { "X-Actor-Role": "manager" },
+    }),
+  updateOptionGroup: (groupId: string, patch: OptionGroupPatch) =>
+    request<OptionGroup>(`/v1/menu/option-groups/${groupId}`, {
+      method: "PATCH",
+      headers: { "X-Actor-Role": "manager" },
+      body: JSON.stringify(patch),
     }),
 };

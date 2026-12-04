@@ -21,7 +21,8 @@
 - [x] Admin: edit menu items (name, price, description, image, availability)
 - [x] Admin: create items and archive (soft delete)
 - [x] Admin: attach/detach existing modifier groups per item
-- [ ] Admin: edit modifier group contents, combos, availability schedules
+- [x] Admin: edit modifier group contents (name, required, min/max, options, price deltas)
+- [ ] Admin: combos and availability schedules
 - [ ] Admin: staff management, discounts, audit log viewer
 - [x] Shifts: open/close, cash count, variance
 - [x] Daily sales report (shared UI, both APIs, CSV export)

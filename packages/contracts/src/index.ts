@@ -19,6 +19,21 @@ export interface OptionGroup {
   options: Option[];
 }
 
+export interface OptionInput {
+  id?: string;
+  name: string;
+  priceDelta: number;
+}
+
+export interface OptionGroupPatch {
+  name?: string;
+  required?: boolean;
+  minSelect?: number;
+  maxSelect?: number;
+  defaultOptionId?: string | null;
+  options?: OptionInput[];
+}
+
 export interface Category {
   id: string;
   name: string;

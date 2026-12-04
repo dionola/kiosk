@@ -106,3 +106,20 @@ export const closeShiftSchema = z.object({
   countedCash: z.number().int().min(0),
   closedBy: z.string().min(1).max(80),
 });
+
+export const optionGroupPatchSchema = z.object({
+  name: z.string().min(1).max(120).optional(),
+  required: z.boolean().optional(),
+  minSelect: z.number().int().min(0).optional(),
+  maxSelect: z.number().int().min(1).optional(),
+  defaultOptionId: z.string().nullable().optional(),
+  options: z
+    .array(
+      z.object({
+        id: z.string().max(80).optional(),
+        name: z.string().min(1).max(120),
+        priceDelta: z.number().int().min(0),
+      }),
+    )
+    .optional(),
+});

@@ -10,7 +10,7 @@ from botocore.exceptions import ClientError
 from kiosk.adapters.ids import new_id
 from kiosk.domain.menu.catalog import Catalog
 from kiosk.domain.menu.errors import MenuNotFoundError
-from kiosk.domain.menu.models import Category, Menu, MenuItem, OptionGroup
+from kiosk.domain.menu.models import Category, Menu, MenuItem, Option, OptionGroup
 
 MENU_META = "MENU_META"
 MENU_CATEGORY = "MENU_CATEGORY"
@@ -212,3 +212,64 @@ class MenuRepository:
         with self._table.batch_writer() as batch:
             for row in rows:
                 batch.delete_item(Key={"PK": row["PK"], "SK": row["SK"]})
+
+    def _updated_options(
+        self, group: OptionGroup, raw_options: object
+    ) -> list[Option]:
+        if not isinstance(raw_options, list):
+            return group.options
+        return [
+            Option(
+                id=str(raw.get("id") or new_id("opt")),
+                name=str(raw["name"]),
+                price_delta=int(raw.get("price_delta", 0)),
+            )
+            for raw in raw_options
+        ]
+
+    @staticmethod
+    def _validate_group(
+        min_select: int,
+        max_select: int,
+        required: bool,
+        default_id: str | None,
+        options: list[Option],
+    ) -> None:
+        if min_select > max_select:
+            raise ValueError("minSelect cannot exceed maxSelect")
+        if required and min_select == 0:
+            raise ValueError("required groups need minSelect of at least 1")
+        if default_id is not None and default_id not in {option.id for option in options}:
+            raise ValueError("default option must be one of the group options")
+
+    def update_option_group(self, group_id: str, fields: dict[str, Any]) -> OptionGroup:
+        """Replace a modifier group's settings and option list."""
+        group = self.get_menu().option_groups.get(group_id)
+        if group is None:
+            raise MenuNotFoundError(f"option group {group_id} not found")
+        options = self._updated_options(group, fields.get("options"))
+        min_select = int(fields.get("min_select", group.min_select))
+        max_select = int(fields.get("max_select", group.max_select))
+        required = bool(fields.get("required", group.required))
+        default_id = fields.get("default_option_id", group.default_option_id)
+        self._validate_group(min_select, max_select, required, default_id, options)
+        updated = OptionGroup(
+            id=group.id,
+            name=str(fields.get("name", group.name)),
+            kind=group.kind,
+            required=required,
+            min_select=min_select,
+            max_select=max_select,
+            default_option_id=default_id,
+            options=options,
+        )
+        self._table.put_item(
+            Item=_with_keys(
+                self._pk,
+                f"MENU#OPT#{group_id}",
+                MENU_OPTION_GROUP,
+                self._branch_id,
+                updated.model_dump(by_alias=True, exclude_none=True),
+            )
+        )
+        return updated

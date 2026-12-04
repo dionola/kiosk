@@ -4,6 +4,8 @@ import type {
   MenuItemCreateInput,
   MenuItemPatch,
   MenuItemUpdateResult,
+  OptionGroup,
+  OptionGroupPatch,
 } from "@kiosk/contracts";
 
 export interface AdminApi {
@@ -12,4 +14,5 @@ export interface AdminApi {
   updateItem(itemId: string, patch: MenuItemPatch): Promise<MenuItemUpdateResult>;
   createItem(input: MenuItemCreateInput): Promise<MenuItem>;
   archiveItem(itemId: string): Promise<MenuItemUpdateResult>;
+  updateOptionGroup(groupId: string, patch: OptionGroupPatch): Promise<OptionGroup>;
 }

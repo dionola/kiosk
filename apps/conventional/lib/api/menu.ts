@@ -7,6 +7,8 @@ import type {
   MenuItemPatch,
   MenuItemUpdateResult,
   OptionGroup,
+  OptionGroupPatch,
+  OptionInput,
 } from "@kiosk/contracts";
 
 import { db } from "../db";
@@ -128,6 +130,94 @@ export async function createMenuItem(input: MenuItemCreateInput): Promise<MenuIt
 
 export async function archiveMenuItem(itemId: string): Promise<MenuItemUpdateResult> {
   return updateMenuItem(itemId, { archived: true, available: false });
+}
+
+function validateLimits(required: boolean, minSelect: number, maxSelect: number): void {
+  if (minSelect > maxSelect) throw new ValidationError("minSelect cannot exceed maxSelect");
+  if (required && minSelect === 0) {
+    throw new ValidationError("required groups need minSelect of at least 1");
+  }
+}
+
+function validateDefault(defaultOptionId: string | null, optionIds: string[] | null): void {
+  if (optionIds === null || defaultOptionId === null) return;
+  if (!optionIds.includes(defaultOptionId)) {
+    throw new ValidationError("default option must be one of the group options");
+  }
+}
+
+function pick<T>(value: T | undefined, fallback: T): T {
+  return value ?? fallback;
+}
+
+function mergeGroup(
+  current: typeof optionGroups.$inferSelect,
+  columns: Omit<OptionGroupPatch, "options">,
+) {
+  return {
+    id: current.id,
+    name: pick(columns.name, current.name),
+    kind: current.kind,
+    required: pick(columns.required, current.required),
+    minSelect: pick(columns.minSelect, current.minSelect),
+    maxSelect: pick(columns.maxSelect, current.maxSelect),
+    defaultOptionId:
+      columns.defaultOptionId === undefined ? current.defaultOptionId : columns.defaultOptionId,
+  };
+}
+
+async function replaceOptions(groupId: string, inputs: OptionInput[]): Promise<void> {
+  await db.delete(options).where(eq(options.groupId, groupId));
+  if (inputs.length === 0) return;
+  await db.insert(options).values(
+    inputs.map((option) => ({
+      id: option.id ?? `opt_${randomUUID().replaceAll("-", "")}`,
+      groupId,
+      name: option.name,
+      priceDelta: option.priceDelta,
+    })),
+  );
+}
+
+export async function updateOptionGroup(
+  groupId: string,
+  patch: OptionGroupPatch,
+): Promise<OptionGroup> {
+  const [current] = await db.select().from(optionGroups).where(eq(optionGroups.id, groupId)).limit(1);
+  if (!current) throw new NotFoundError("Modifier group not found");
+  const { options: nextOptions, ...columns } = patch;
+  const merged = mergeGroup(current, columns);
+  validateLimits(merged.required, merged.minSelect, merged.maxSelect);
+  validateDefault(
+    merged.defaultOptionId,
+    nextOptions === undefined ? null : nextOptions.map((option) => option.id ?? "new"),
+  );
+  await db
+    .update(optionGroups)
+    .set({
+      name: merged.name,
+      required: merged.required,
+      minSelect: merged.minSelect,
+      maxSelect: merged.maxSelect,
+      defaultOptionId: merged.defaultOptionId,
+    })
+    .where(eq(optionGroups.id, groupId));
+  if (nextOptions !== undefined) await replaceOptions(groupId, nextOptions);
+  const rows = await db.select().from(options).where(eq(options.groupId, groupId));
+  return {
+    id: merged.id,
+    name: merged.name,
+    kind: merged.kind,
+    required: merged.required,
+    minSelect: merged.minSelect,
+    maxSelect: merged.maxSelect,
+    defaultOptionId: merged.defaultOptionId,
+    options: rows.map((option) => ({
+      id: option.id,
+      name: option.name,
+      priceDelta: option.priceDelta,
+    })),
+  };
 }
 
 export async function loadMenu(): Promise<Menu> {

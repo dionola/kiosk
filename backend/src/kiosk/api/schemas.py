@@ -206,3 +206,18 @@ class OpenShiftRequest(CamelModel):
 class CloseShiftRequest(CamelModel):
     counted_cash: int = Field(ge=0)
     closed_by: str = Field(default="manager", max_length=80)
+
+
+class OptionInput(CamelModel):
+    id: str | None = Field(default=None, max_length=80)
+    name: str = Field(min_length=1, max_length=120)
+    price_delta: int = Field(default=0, ge=0)
+
+
+class OptionGroupUpdate(CamelModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    required: bool | None = None
+    min_select: int | None = Field(default=None, ge=0)
+    max_select: int | None = Field(default=None, ge=1)
+    default_option_id: str | None = None
+    options: list[OptionInput] | None = None

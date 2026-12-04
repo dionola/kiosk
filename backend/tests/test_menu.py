@@ -128,6 +128,49 @@ def test_create_item_validation_and_roles(client: TestClient) -> None:
     assert missing.status_code == 404
 
 
+def test_manager_edits_modifier_group(client: TestClient) -> None:
+    response = client.patch(
+        "/v1/menu/option-groups/add-drink",
+        json={
+            "name": "Add a drink?",
+            "required": True,
+            "minSelect": 1,
+            "maxSelect": 1,
+            "options": [
+                {"id": "coke", "name": "Coke", "priceDelta": 5000},
+                {"id": "juice", "name": "Juice", "priceDelta": 6000},
+            ],
+        },
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert response.status_code == 200, response.text
+    group = response.json()
+    assert group["name"] == "Add a drink?"
+    assert group["required"] is True
+    assert [option["id"] for option in group["options"]] == ["coke", "juice"]
+    menu = client.get("/v1/menu").json()
+    assert menu["optionGroups"]["add-drink"]["name"] == "Add a drink?"
+
+    invalid = client.patch(
+        "/v1/menu/option-groups/add-drink",
+        json={"required": True, "minSelect": 0},
+        headers={"X-Actor-Role": "manager"},
+    )
+    forbidden = client.patch(
+        "/v1/menu/option-groups/add-drink",
+        json={"name": "Nope"},
+        headers={"X-Actor-Role": "cashier"},
+    )
+    missing = client.patch(
+        "/v1/menu/option-groups/missing",
+        json={"name": "Nope"},
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert invalid.status_code == 422
+    assert forbidden.status_code == 403
+    assert missing.status_code == 404
+
+
 def test_menu_not_published(table: TableResource) -> None:
     with TestClient(create_app()) as client:
         response = client.get("/v1/menu")

@@ -137,3 +137,9 @@ Managers open a shift with an opening float at `/admin/shifts`, see the X readin
 digital) while it is open, and close it with a counted-cash variance. Closed shifts keep a Z reading.
 Conventional uses a `shifts` table; serverless uses `BRANCH#<id>#SHIFT` items with a conditional
 `CURRENT` row so two opens cannot race.
+
+## Modifier groups
+
+Admins attach existing modifier groups per item in the item editor, and edit group contents at
+`/admin` under **Modifier groups**: name, required/min/max, default option, options and price deltas.
+Conventional uses the `option_groups`/`options` tables; serverless updates the embedded group row.

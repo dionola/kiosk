@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Menu, MenuItem, MenuItemCreateInput } from "@kiosk/contracts";
+import type { Menu, MenuItem, MenuItemCreateInput, OptionGroup, OptionGroupPatch } from "@kiosk/contracts";
 import { Button, cn, formatMoney } from "@kiosk/ui";
 
 import type { AdminApi } from "./api";
+import { EditGroupModal } from "./EditGroupModal";
 import { EditItemModal } from "./EditItemModal";
 
 export function AdminApp({ api }: { api: AdminApi }) {
@@ -14,6 +15,7 @@ export function AdminApp({ api }: { api: AdminApi }) {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [creating, setCreating] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<OptionGroup | null>(null);
 
   useEffect(() => {
     api
@@ -94,6 +96,28 @@ export function AdminApp({ api }: { api: AdminApi }) {
       );
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not archive the item");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const saveGroup = async (patch: OptionGroupPatch) => {
+    if (!editingGroup) return;
+    setBusyId(editingGroup.id);
+    setError(null);
+    try {
+      const updated = await api.updateOptionGroup(editingGroup.id, patch);
+      setMenu((current) =>
+        current
+          ? {
+              ...current,
+              optionGroups: { ...current.optionGroups, [updated.id]: updated },
+            }
+          : current,
+      );
+      setEditingGroup(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save the modifier group");
     } finally {
       setBusyId(null);
     }
@@ -201,6 +225,27 @@ export function AdminApp({ api }: { api: AdminApi }) {
           <p className="p-8 text-center text-neutral-500">No items match “{search}”.</p>
         )}
       </div>
+      <section className="overflow-hidden rounded-3xl border border-neutral-200 bg-white">
+        <h2 className="border-b border-neutral-100 px-4 py-3 text-sm font-bold uppercase tracking-wide text-neutral-500">
+          Modifier groups
+        </h2>
+        <ul>
+          {Object.values(menu.optionGroups).map((group) => (
+            <li key={group.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 px-4 py-3">
+              <span>
+                <span className="font-semibold">{group.name}</span>
+                <span className="ml-2 text-xs text-neutral-500">
+                  {group.options.length} options
+                  {group.required ? ` · choose ${group.minSelect}–${group.maxSelect}` : ""}
+                </span>
+              </span>
+              <Button size="md" variant="ghost" onClick={() => setEditingGroup(group)}>
+                Edit modifiers
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </section>
       {(creating || editing) && (
         <EditItemModal
           item={creating ? null : editing}
@@ -212,6 +257,14 @@ export function AdminApp({ api }: { api: AdminApi }) {
             setCreating(false);
           }}
           onSubmit={(input) => void saveItem(input)}
+        />
+      )}
+      {editingGroup && (
+        <EditGroupModal
+          group={editingGroup}
+          busy={busyId !== null}
+          onClose={() => setEditingGroup(null)}
+          onSubmit={(patch) => void saveGroup(patch)}
         />
       )}
     </main>
