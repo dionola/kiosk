@@ -56,7 +56,8 @@
 - [ ] Full CDK stacks + Amplify Hosting
 - [ ] OIDC deploy workflow + smoke test
 - [ ] CloudWatch dashboards, alarms, budgets
-- [ ] Playwright six-surface e2e
+- [x] Playwright smoke e2e (kiosk, POS → KDS → board, reports, shifts)
+- [ ] Playwright full six-surface flows + visual regression
 - [ ] Load test + cost report
 - [ ] README demo video, eval results, final ADRs
 - [ ] Fix Vercel project Root Directory to `apps/conventional`

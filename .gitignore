@@ -45,3 +45,8 @@ cdk.out/
 .DS_Store
 *.pem
 .data/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/

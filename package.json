@@ -20,5 +20,8 @@
     "conventional:test": "pnpm --filter conventional test",
     "conventional:coverage": "pnpm --filter conventional coverage",
     "conventional:build": "pnpm --filter conventional build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }
