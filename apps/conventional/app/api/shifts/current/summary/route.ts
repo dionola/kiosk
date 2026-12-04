@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveRole } from "@/lib/server/session";
 
 import { errorResponse } from "@/lib/api/http";
 import { roleSchema } from "@/lib/api/schemas";
@@ -7,7 +8,7 @@ import { ForbiddenError } from "@/lib/domain/errors";
 
 export async function GET(request: Request) {
   try {
-    const role = roleSchema.parse(request.headers.get("x-actor-role"));
+    const role = await resolveRole(request);
     if (role !== "manager") throw new ForbiddenError("manager only");
     return NextResponse.json(await getCurrentSummary());
   } catch (error) {

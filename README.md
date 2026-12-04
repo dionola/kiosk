@@ -143,3 +143,16 @@ Conventional uses a `shifts` table; serverless uses `BRANCH#<id>#SHIFT` items wi
 Admins attach existing modifier groups per item in the item editor, and edit group contents at
 `/admin` under **Modifier groups**: name, required/min/max, default option, options and price deltas.
 Conventional uses the `option_groups`/`options` tables; serverless updates the embedded group row.
+
+## Staff sign-in and roles
+
+`/login` signs staff in with a signed HttpOnly cookie. Local seed accounts:
+
+| Email | Password | Role |
+|---|---|---|
+| manager@kubo.test | manager123 | manager |
+| cashier@kubo.test | cashier123 | cashier |
+
+Set `AUTH_REQUIRED=true` to reject the legacy `X-Actor-Role` header and require a signed session for
+manager endpoints. Local default is `false` so demo scripts and Playwright keep working. Cognito
+replaces the adapter on AWS.

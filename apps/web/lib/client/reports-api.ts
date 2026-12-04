@@ -14,6 +14,7 @@ export const reportsApi: ReportsApi = {
     const query = date ? `?date=${encodeURIComponent(date)}` : "";
     const response = await fetch(`${BASE}/v1/reports/daily${query}`, {
       cache: "no-store",
+      credentials: "include",
       headers: { "X-Actor-Role": "manager" },
     });
     return parse(response);

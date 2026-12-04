@@ -48,7 +48,8 @@
 - [ ] Recorded-audio manifest and real WER; CI nightly budget guard
 
 ### Phase 6 — auth + offline
-- [ ] Real staff auth/roles (Cognito in AWS; local adapter)
+- [x] Local staff auth/roles (signed HttpOnly cookie, seeded manager/cashier, AUTH_REQUIRED switch)
+- [ ] Cognito user pool + hosted UI in AWS (blocked: deployment)
 - [x] Offline POS queue + replay + conflict UI (localStorage)
 - [ ] Semaphore/AWS End User Messaging live provider
 - [ ] PayMongo live QR + webhook

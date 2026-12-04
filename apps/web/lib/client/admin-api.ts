@@ -14,7 +14,7 @@ const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
-  const response = await fetch(`${BASE}${path}`, { ...init, headers });
+  const response = await fetch(`${BASE}${path}`, { ...init, headers, credentials: "include" });
   const body = await response.json().catch(() => null);
   if (!response.ok) throw new Error(body?.error?.message ?? "Request failed");
   return body as T;

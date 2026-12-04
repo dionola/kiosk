@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { resolveRole } from "@/lib/server/session";
 
 import { errorResponse, parseBody } from "@/lib/api/http";
 import { archiveMenuItem, updateMenuItem } from "@/lib/api/menu";
-import { menuItemPatchSchema, roleSchema } from "@/lib/api/schemas";
+import { menuItemPatchSchema } from "@/lib/api/schemas";
 import { ForbiddenError } from "@/lib/domain/errors";
 
 export async function PATCH(
@@ -10,7 +11,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const role = roleSchema.parse(request.headers.get("x-actor-role"));
+    const role = await resolveRole(request);
     if (role !== "manager") throw new ForbiddenError("manager only");
     const { id } = await params;
     const body = await parseBody(request, menuItemPatchSchema);
@@ -26,7 +27,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const role = roleSchema.parse(request.headers.get("x-actor-role"));
+    const role = await resolveRole(request);
     if (role !== "manager") throw new ForbiddenError("manager only");
     const { id } = await params;
     return NextResponse.json(await archiveMenuItem(id));

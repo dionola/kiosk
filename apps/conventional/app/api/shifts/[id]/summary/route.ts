@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveRole } from "@/lib/server/session";
 
 import { errorResponse } from "@/lib/api/http";
 import { roleSchema } from "@/lib/api/schemas";
@@ -10,7 +11,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const role = roleSchema.parse(request.headers.get("x-actor-role"));
+    const role = await resolveRole(request);
     if (role !== "manager") throw new ForbiddenError("manager only");
     const { id } = await params;
     return NextResponse.json(await getShiftSummary(id));

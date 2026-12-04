@@ -221,3 +221,8 @@ class OptionGroupUpdate(CamelModel):
     max_select: int | None = Field(default=None, ge=1)
     default_option_id: str | None = None
     options: list[OptionInput] | None = None
+
+
+class LoginRequest(CamelModel):
+    email: str = Field(min_length=3, max_length=200)
+    password: str = Field(min_length=6, max_length=200)

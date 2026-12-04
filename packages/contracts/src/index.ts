@@ -239,6 +239,20 @@ export interface ItemTotal {
   total: number;
 }
 
+export type StaffRole = "cashier" | "kitchen" | "manager";
+
+export interface StaffSession {
+  staffId: string;
+  email: string;
+  role: StaffRole;
+  branchId: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
 export type ShiftStatus = "open" | "closed";
 
 export interface Shift {

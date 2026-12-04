@@ -12,6 +12,7 @@ export const agentApi: AgentApi = {
   async chat(input: AgentChatInput) {
     const response = await fetch(`${BASE}/v1/agent/chat`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     });

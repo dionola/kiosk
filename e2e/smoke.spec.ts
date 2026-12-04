@@ -69,6 +69,14 @@ test("POS prepares, kitchen bumps, board shows ready", async ({ page, request })
   await expect(page.getByText(`#${seeded.display}`).first()).toBeVisible();
 });
 
+test("staff sign-in shows the session", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("SIGNED IN")).toBeVisible();
+  await expect(page.getByText("manager@kubo.test", { exact: true })).toBeVisible();
+});
+
 test("manager report and shift pages render", async ({ page }) => {
   await page.goto("/admin/reports");
   await expect(page.getByRole("heading", { name: "Daily sales report" })).toBeVisible();

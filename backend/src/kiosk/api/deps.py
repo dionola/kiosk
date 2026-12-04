@@ -11,11 +11,13 @@ from kiosk.adapters.dynamodb.counter_repository import CounterRepository
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
 from kiosk.adapters.dynamodb.order_repository import OrderRepository
 from kiosk.adapters.dynamodb.shift_repository import ShiftRepository
+from kiosk.adapters.dynamodb.staff_repository import StaffRepository
 from kiosk.adapters.dynamodb.table import get_table
 from kiosk.adapters.events_bus import InMemoryEventPublisher
 from kiosk.adapters.tokens import OrderTokenCodec
 from kiosk.config import get_settings
 from kiosk.domain.agent.service import AgentService
+from kiosk.domain.auth.service import AuthService
 from kiosk.domain.cart.service import CartService
 from kiosk.domain.errors import NotFoundError
 from kiosk.domain.menu.catalog import Catalog
@@ -119,3 +121,13 @@ def get_agent_service(
     orders: Annotated[OrderService, Depends(get_order_service)],
 ) -> AgentService:
     return AgentService(carts, orders, catalog)
+
+
+def get_auth_service() -> AuthService:
+    settings = get_settings()
+    return AuthService(
+        StaffRepository(get_table(), settings.branch_id),
+        settings.auth_secret,
+        settings.branch_id,
+        seed_defaults=settings.is_local,
+    )

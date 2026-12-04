@@ -7,7 +7,7 @@ export const statusApi: StatusApi = {
   async getOrder(orderId, token) {
     const response = await fetch(
       `${BASE}/v1/orders/${orderId}?token=${encodeURIComponent(token)}`,
-      { cache: "no-store" },
+      { cache: "no-store", credentials: "include" },
     );
     const body = await response.json().catch(() => null);
     if (!response.ok) throw new Error(body?.error?.message ?? "Could not load the order");

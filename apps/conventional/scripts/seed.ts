@@ -1,15 +1,20 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { hashPassword } from "../lib/auth";
 import { normalizeMenu, type RawMenu } from "../lib/domain/catalog";
 import { db } from "../lib/db";
 import {
+  cartLineOptions,
+  cartLines,
+  carts,
   categories,
   itemOptionGroups,
   menuItems,
   menuMeta,
   optionGroups,
   options,
+  staffUsers,
 } from "../lib/db/schema";
 
 async function main() {
@@ -18,12 +23,16 @@ async function main() {
   ) as RawMenu;
   const menu = normalizeMenu(raw);
   await db.transaction(async (tx) => {
+    await tx.delete(cartLineOptions);
+    await tx.delete(cartLines);
+    await tx.delete(carts);
     await tx.delete(itemOptionGroups);
     await tx.delete(options);
     await tx.delete(optionGroups);
     await tx.delete(menuItems);
     await tx.delete(categories);
     await tx.delete(menuMeta);
+    await tx.delete(staffUsers);
     await tx.insert(menuMeta).values({ id: "demo", version: menu.version, currency: menu.currency });
     await tx.insert(categories).values(menu.categories);
     await tx.insert(menuItems).values(
@@ -62,8 +71,24 @@ async function main() {
         })),
       ),
     );
+    await tx.insert(staffUsers).values([
+      {
+        id: "staff_manager",
+        email: "manager@kubo.test",
+        passwordHash: hashPassword("manager123"),
+        role: "manager",
+        branchId: "demo",
+      },
+      {
+        id: "staff_cashier",
+        email: "cashier@kubo.test",
+        passwordHash: hashPassword("cashier123"),
+        role: "cashier",
+        branchId: "demo",
+      },
+    ]);
   });
-  console.log(`seeded ${menu.items.length} items`);
+  console.log(`seeded ${menu.items.length} items and 2 staff accounts`);
 }
 
 main().then(() => process.exit(0)).catch((error) => {

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from kiosk.domain.auth.models import StaffAccount
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.orders.audit import AuditRecord
 from kiosk.domain.orders.models import Order
@@ -32,6 +33,12 @@ class Counter(Protocol):
 
 class EventPublisher(Protocol):
     def publish(self, event: dict[str, Any]) -> None: ...
+
+
+class StaffStore(Protocol):
+    def get_by_email(self, email: str) -> StaffAccount | None: ...
+    def put(self, account: StaffAccount) -> None: ...
+    def count(self) -> int: ...
 
 
 class ShiftStore(Protocol):

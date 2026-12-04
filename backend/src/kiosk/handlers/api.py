@@ -11,10 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
 from kiosk import __version__
+from kiosk.api.auth_middleware import StaffSessionMiddleware
+from kiosk.api.deps import get_auth_service
 from kiosk.api.errors import install_error_handlers
 from kiosk.api.middleware import install_request_id
 from kiosk.api.routers import (
     agent,
+    auth,
     board,
     cart,
     events,
@@ -44,6 +47,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=["x-request-id"],
     )
     install_request_id(app)
+    app.add_middleware(
+        StaffSessionMiddleware,
+        service=get_auth_service(),
+        required=resolved.auth_required,
+    )
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(menu.router)
@@ -53,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(board.router)
     app.include_router(events.router)
     app.include_router(reports.router)
+    app.include_router(auth.router)
     app.include_router(agent.router)
     app.include_router(shifts.router)
     return app

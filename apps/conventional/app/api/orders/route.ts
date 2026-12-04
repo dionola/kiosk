@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
+import { resolveRole } from "@/lib/server/session";
 
 import { errorResponse, parseBody, requestId } from "@/lib/api/http";
 import { createOrder, listOrders } from "@/lib/api/orders";
-import { createOrderSchema, roleSchema } from "@/lib/api/schemas";
+import { createOrderSchema } from "@/lib/api/schemas";
 
 export async function GET(request: Request) {
   try {
-    roleSchema.parse(request.headers.get("x-actor-role"));
+    await resolveRole(request);
     const raw = new URL(request.url).searchParams.get("status");
     const requested = raw ? raw.split(",") : ["placed", "preparing", "ready"];
     const allowed = ["placed", "preparing", "ready", "served", "completed", "cancelled"];
