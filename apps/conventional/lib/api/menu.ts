@@ -20,25 +20,49 @@ import {
 } from "../db/schema";
 import { NotFoundError, ValidationError } from "../domain/errors";
 
+async function itemGroupIds(itemId: string): Promise<string[]> {
+  const rows = await db
+    .select({ groupId: itemOptionGroups.groupId })
+    .from(itemOptionGroups)
+    .where(eq(itemOptionGroups.itemId, itemId))
+    .orderBy(itemOptionGroups.sequence);
+  return rows.map((row) => row.groupId);
+}
+
+async function syncOptionGroups(itemId: string, groupIds: string[]): Promise<void> {
+  await db.delete(itemOptionGroups).where(eq(itemOptionGroups.itemId, itemId));
+  if (groupIds.length === 0) return;
+  await db.insert(itemOptionGroups).values(
+    groupIds.map((groupId, sequence) => ({ itemId, groupId, sequence })),
+  );
+}
+
 export async function updateMenuItem(
   itemId: string,
   patch: MenuItemPatch,
 ): Promise<MenuItemUpdateResult> {
-  const [updated] = await db
-    .update(menuItems)
-    .set(patch)
-    .where(eq(menuItems.id, itemId))
-    .returning({
-      id: menuItems.id,
-      name: menuItems.name,
-      description: menuItems.description,
-      price: menuItems.price,
-      image: menuItems.image,
-      available: menuItems.available,
-      archived: menuItems.archived,
-    });
-  if (!updated) throw new NotFoundError("Menu item not found");
-  return updated;
+  const { optionGroupIds, ...columns } = patch;
+  if (Object.keys(columns).length > 0) {
+    const [updated] = await db
+      .update(menuItems)
+      .set(columns)
+      .where(eq(menuItems.id, itemId))
+      .returning({ id: menuItems.id });
+    if (!updated) throw new NotFoundError("Menu item not found");
+  }
+  if (optionGroupIds !== undefined) await syncOptionGroups(itemId, optionGroupIds);
+  const [row] = await db.select().from(menuItems).where(eq(menuItems.id, itemId)).limit(1);
+  if (!row) throw new NotFoundError("Menu item not found");
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    price: row.price,
+    image: row.image,
+    available: row.available,
+    archived: row.archived,
+    optionGroupIds: await itemGroupIds(itemId),
+  };
 }
 
 async function nextSequence(categoryId: string): Promise<number> {
@@ -93,7 +117,13 @@ export async function createMenuItem(input: MenuItemCreateInput): Promise<MenuIt
   const sequence = input.sequence ?? (await nextSequence(input.categoryId));
   const [created] = await db.insert(menuItems).values(createValues(input, sequence)).returning();
   if (!created) throw new ValidationError("Could not create the item");
-  return toMenuItem(created);
+  const groupIds = input.optionGroupIds ?? [];
+  if (groupIds.length > 0) {
+    await db
+      .insert(itemOptionGroups)
+      .values(groupIds.map((groupId, index) => ({ itemId: created.id, groupId, sequence: index })));
+  }
+  return { ...toMenuItem(created), optionGroupIds: groupIds };
 }
 
 export async function archiveMenuItem(itemId: string): Promise<MenuItemUpdateResult> {

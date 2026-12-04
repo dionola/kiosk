@@ -65,6 +65,7 @@ export function AdminApp({ api }: { api: AdminApi }) {
           description: input.description,
           image: input.image,
           available: input.available,
+          optionGroupIds: input.optionGroupIds,
         });
         replaceItem({ ...current, ...updated });
       } else {
@@ -204,6 +205,7 @@ export function AdminApp({ api }: { api: AdminApi }) {
         <EditItemModal
           item={creating ? null : editing}
           categories={menu.categories}
+          groups={menu.optionGroups}
           busy={busyId !== null}
           onClose={() => {
             setEditing(null);

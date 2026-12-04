@@ -127,7 +127,15 @@ class MenuRepository:
 
     def update_item(self, item_id: str, fields: dict[str, object]) -> MenuItem:
         """Update selected menu fields without republishing the whole menu."""
-        allowed = {"name", "description", "price", "image", "available", "archived"}
+        allowed = {
+            "name",
+            "description",
+            "price",
+            "image",
+            "available",
+            "archived",
+            "option_group_ids",
+        }
         updates = {key: value for key, value in fields.items() if key in allowed}
         if not updates:
             raise ValueError("no fields to update")
@@ -171,6 +179,7 @@ class MenuRepository:
             image=fields.get("image"),
             available=bool(fields.get("available", True)),
             sequence=int(sequence),
+            option_group_ids=list(fields.get("option_group_ids", [])),
         )
         self._table.put_item(
             Item=_with_keys(

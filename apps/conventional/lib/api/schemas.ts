@@ -59,6 +59,7 @@ export const menuItemPatchSchema = z.object({
   image: z.string().max(500).nullable().optional(),
   available: z.boolean().optional(),
   archived: z.boolean().optional(),
+  optionGroupIds: z.array(z.string()).optional(),
 });
 
 export const menuItemCreateSchema = z.object({
@@ -69,6 +70,7 @@ export const menuItemCreateSchema = z.object({
   image: z.string().max(500).nullable().optional(),
   available: z.boolean().optional(),
   sequence: z.number().int().min(0).optional(),
+  optionGroupIds: z.array(z.string()).optional(),
 });
 
 export const discountRequestSchema = z.object({

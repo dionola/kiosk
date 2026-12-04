@@ -159,6 +159,7 @@ class MenuItemUpdate(CamelModel):
     image: str | None = None
     available: bool | None = None
     archived: bool | None = None
+    option_group_ids: list[str] | None = None
 
 
 class MenuItemCreate(CamelModel):
@@ -169,6 +170,7 @@ class MenuItemCreate(CamelModel):
     image: str | None = Field(default=None, max_length=500)
     available: bool = True
     sequence: int | None = Field(default=None, ge=0)
+    option_group_ids: list[str] = Field(default_factory=list)
 
 
 class BoardOrderView(CamelModel):

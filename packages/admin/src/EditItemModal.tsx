@@ -1,18 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import type { Category, MenuItem, MenuItemCreateInput } from "@kiosk/contracts";
+import type { Category, MenuItem, MenuItemCreateInput, OptionGroup } from "@kiosk/contracts";
 import { Button } from "@kiosk/ui";
 
 export function EditItemModal({
   item,
   categories,
+  groups,
   busy,
   onClose,
   onSubmit,
 }: {
   item: MenuItem | null;
   categories: Category[];
+  groups: Record<string, OptionGroup>;
   busy: boolean;
   onClose: () => void;
   onSubmit: (input: MenuItemCreateInput) => void;
@@ -23,6 +25,14 @@ export function EditItemModal({
   const [description, setDescription] = useState(item?.description ?? "");
   const [image, setImage] = useState(item?.image ?? "");
   const [available, setAvailable] = useState(item?.available ?? true);
+  const [optionGroupIds, setOptionGroupIds] = useState<string[]>(item?.optionGroupIds ?? []);
+
+  const toggleGroup = (groupId: string) =>
+    setOptionGroupIds((current) =>
+      current.includes(groupId)
+        ? current.filter((id) => id !== groupId)
+        : [...current, groupId],
+    );
   const valid = name.trim().length > 0 && Number(price) >= 0 && categoryId.length > 0;
 
   return (
@@ -93,6 +103,21 @@ export function EditItemModal({
             maxLength={600}
           />
         </label>
+        <fieldset className="space-y-2">
+          <legend className="text-xs font-bold uppercase text-neutral-500">Modifier groups</legend>
+          {Object.values(groups).map((group) => (
+            <label key={group.id} className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+              <input
+                type="checkbox"
+                checked={optionGroupIds.includes(group.id)}
+                onChange={() => toggleGroup(group.id)}
+                className="h-4 w-4"
+              />
+              {group.name}
+              {group.required && <span className="text-xs font-bold uppercase text-brand-red">required</span>}
+            </label>
+          ))}
+        </fieldset>
         <label className="block text-xs font-bold uppercase text-neutral-500">
           Image URL
           <input
@@ -114,6 +139,7 @@ export function EditItemModal({
               description: description.trim() || null,
               image: image.trim() || null,
               available,
+              optionGroupIds,
             })
           }
         >

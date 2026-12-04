@@ -96,6 +96,18 @@ def test_manager_can_create_and_archive_item(client: TestClient) -> None:
     assert all(candidate["id"] != item["id"] for candidate in menu["items"])
 
 
+def test_manager_can_attach_modifier_groups(client: TestClient) -> None:
+    patched = client.patch(
+        "/v1/menu/items/yumburger",
+        json={"optionGroupIds": ["add-drink", "add-fries"]},
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["optionGroupIds"] == ["add-drink", "add-fries"]
+    read = client.get("/v1/menu/items/yumburger").json()
+    assert read["optionGroupIds"] == ["add-drink", "add-fries"]
+
+
 def test_create_item_validation_and_roles(client: TestClient) -> None:
     forbidden = client.post(
         "/v1/menu/items",

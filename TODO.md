@@ -20,7 +20,8 @@
 ### Phase 3 — admin + reports
 - [x] Admin: edit menu items (name, price, description, image, availability)
 - [x] Admin: create items and archive (soft delete)
-- [ ] Admin: option groups, modifiers, combos, availability schedules
+- [x] Admin: attach/detach existing modifier groups per item
+- [ ] Admin: edit modifier group contents, combos, availability schedules
 - [ ] Admin: staff management, discounts, audit log viewer
 - [x] Shifts: open/close, cash count, variance
 - [x] Daily sales report (shared UI, both APIs, CSV export)

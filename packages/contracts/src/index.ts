@@ -48,6 +48,7 @@ export interface MenuItemPatch {
   image?: string | null;
   available?: boolean;
   archived?: boolean;
+  optionGroupIds?: string[];
 }
 
 export interface MenuItemCreateInput {
@@ -58,6 +59,7 @@ export interface MenuItemCreateInput {
   image?: string | null;
   available?: boolean;
   sequence?: number;
+  optionGroupIds?: string[];
 }
 
 export interface MenuItemUpdateResult extends MenuItemPatch {
