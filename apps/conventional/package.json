@@ -32,7 +32,8 @@
     "zod": "4.6.7",
     "@kiosk/realtime": "workspace:*",
     "@kiosk/reports": "workspace:*",
-    "@kiosk/agent": "workspace:*"
+    "@kiosk/agent": "workspace:*",
+    "@kiosk/voice": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.5",

@@ -27,7 +27,8 @@
     "@kiosk/receipt": "workspace:*",
     "@kiosk/realtime": "workspace:*",
     "@kiosk/reports": "workspace:*",
-    "@kiosk/agent": "workspace:*"
+    "@kiosk/agent": "workspace:*",
+    "@kiosk/voice": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

@@ -83,7 +83,7 @@ jobs:
       - run: pnpm --filter conventional build
 
   evals:
-    name: Evals (text, deterministic)
+    name: Evals (text + voice, deterministic)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -98,10 +98,13 @@ jobs:
           python-version: "3.12"
       - run: uv sync --all-extras
       - run: uv run python ../evals/run_text_evals.py
+      - run: uv run python ../evals/run_voice_evals.py
       - uses: actions/upload-artifact@v4
         with:
-          name: text-eval-results
-          path: evals/results/latest.json
+          name: eval-results
+          path: |
+            evals/results/latest.json
+            evals/results/voice-latest.json
 
   infra:
     name: Infra (types, tests, synth)

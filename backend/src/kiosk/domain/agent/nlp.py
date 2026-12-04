@@ -50,7 +50,7 @@ _NOTE_PATTERN = re.compile(r"\b(?:walang|without|no)\s+([a-z]+)\b")
 _NUMBER_PATTERN = re.compile(r"\b(\d{1,2})\b")
 _FILLERS = re.compile(
     r"\b(?:please|po|paki|order|add|addin|gusto|ko|ng|na|isang|isa|ang|mga|"
-    r"yung|iyong|nang|sa|with|may|para|the)\b"
+    r"yung|iyong|nang|sa|with|may|para|the|nga|naman|lang|rin|din)\b"
 )
 
 

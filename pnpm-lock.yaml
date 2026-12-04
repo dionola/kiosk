@@ -43,6 +43,9 @@ importers:
       '@kiosk/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@kiosk/voice':
+        specifier: workspace:*
+        version: link:../../packages/voice
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.1)(postgres@4.2.0)
@@ -158,6 +161,9 @@ importers:
       '@kiosk/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@kiosk/voice':
+        specifier: workspace:*
+        version: link:../../packages/voice
       next:
         specifier: 15.5.15
         version: 15.5.15(@babel/core@7.29.17)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
@@ -281,6 +287,9 @@ importers:
       '@kiosk/ui':
         specifier: workspace:*
         version: link:../ui
+      '@kiosk/voice':
+        specifier: workspace:*
+        version: link:../voice
     devDependencies:
       '@types/react':
         specifier: 19.2.0
@@ -485,6 +494,12 @@ importers:
       react-dom:
         specifier: 19.2.0
         version: 19.2.0(react@19.2.0)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/voice:
+    devDependencies:
       typescript:
         specifier: 5.9.3
         version: 5.9.3

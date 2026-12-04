@@ -39,11 +39,11 @@
 - [ ] Option/modifier selection in the agent + v1 OpenAI baseline
 
 ### Phase 5 — voice + evals
-- [ ] `TtsProvider`; Polly (English) + Google `fil-PH`
-- [ ] Transcribe streaming `tl-PH` + vocabulary
-- [ ] Voice UI, captions, fallback
-- [ ] Voice eval dataset (WER + cart match)
-- [ ] Voice CI/nightly budget guard
+- [x] `VoiceApi` with browser STT/TTS local adapter behind the production seam
+- [x] Voice UI on `/chat` (Speak button, spoken replies toggle, text fallback)
+- [x] Simulated voice dataset (WER + cart match) and runner
+- [ ] Polly `fil-PH` + Transcribe streaming `tl-PH` (blocked: AWS credentials)
+- [ ] Recorded-audio manifest and real WER; CI nightly budget guard
 
 ### Phase 6 — auth + offline
 - [ ] Real staff auth/roles (Cognito in AWS; local adapter)

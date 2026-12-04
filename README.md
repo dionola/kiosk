@@ -108,7 +108,21 @@ Current local baseline:
 | Clarification precision | 100% |
 | Task success | 96.7% (the two intentional off-menu cases count as failures) |
 
-AgentCore/Bedrock production wiring and the v1 live-model baseline are blocked on AWS credentials.
+Voice uses the browser's SpeechRecognition and speechSynthesis behind `@kiosk/voice`; the production
+adapter swaps in Transcribe/Polly. Simulated ASR evals:
+
+```bash
+cd backend && uv run python ../evals/run_voice_evals.py
+```
+
+| Metric | Result |
+|---|---|
+| Mean WER (simulated) | 13.7% |
+| Cart exact match | 100% |
+| Clarification recall | 100% |
+
+AgentCore/Bedrock production wiring, Transcribe/Polly, and the v1 live-model baseline are blocked on
+AWS credentials.
 
 ## Offline POS
 

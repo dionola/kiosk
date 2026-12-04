@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { VoiceApi } from "@kiosk/voice";
 import type { AgentReply } from "@kiosk/contracts";
 import { Button, formatMoney } from "@kiosk/ui";
 
@@ -14,14 +15,17 @@ interface Message {
 const GREETING = "Kumusta! Tell me what you'd like to order — English, Tagalog, or Taglish.";
 const QUICK_PROMPTS = ["1 chickenjoy", "2 yumburger", "jolly spaghetti", "ano nasa cart"];
 
-export function AgentChat({ api }: { api: AgentApi }) {
+export function AgentChat({ api, voice }: { api: AgentApi; voice?: VoiceApi }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([{ role: "agent", text: GREETING }]);
   const [latest, setLatest] = useState<AgentReply | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speakReplies, setSpeakReplies] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const stopListeningRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     api
@@ -44,11 +48,36 @@ export function AgentChat({ api }: { api: AgentApi }) {
       const reply = await api.chat({ sessionId, message: text, confirm });
       setLatest(reply);
       setMessages((current) => [...current, { role: "agent", text: reply.message }]);
+      if (speakReplies && voice) voice.speak(reply.message);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The assistant could not reply");
     } finally {
       setBusy(false);
     }
+  };
+
+  const toggleListening = () => {
+    if (!voice) return;
+    if (listening) {
+      stopListeningRef.current?.();
+      stopListeningRef.current = null;
+      setListening(false);
+      return;
+    }
+    setError(null);
+    setListening(true);
+    stopListeningRef.current = voice.listen(
+      (text) => {
+        setListening(false);
+        stopListeningRef.current = null;
+        void send(text);
+      },
+      (message) => {
+        setListening(false);
+        stopListeningRef.current = null;
+        setError(message);
+      },
+    );
   };
 
   const lines = latest?.cart.pricing.lines ?? [];
@@ -139,6 +168,18 @@ export function AgentChat({ api }: { api: AgentApi }) {
               void send(input);
             }}
           >
+            {voice && (
+              <Button
+                type="button"
+                variant={listening ? "danger" : "secondary"}
+                aria-pressed={listening}
+                disabled={!voice.supported || busy}
+                onClick={toggleListening}
+                title={voice.supported ? "Speak your order" : "Speech recognition unavailable"}
+              >
+                {listening ? "Listening…" : "Speak"}
+              </Button>
+            )}
             <input
               aria-label="Message the assistant"
               value={input}
@@ -150,6 +191,17 @@ export function AgentChat({ api }: { api: AgentApi }) {
               {busy ? "Sending…" : "Send"}
             </Button>
           </form>
+          {voice && (
+            <label className="flex items-center gap-2 px-3 pb-3 text-xs font-semibold text-neutral-500">
+              <input
+                type="checkbox"
+                checked={speakReplies}
+                onChange={(event) => setSpeakReplies(event.target.checked)}
+                className="h-4 w-4"
+              />
+              Speak replies aloud
+            </label>
+          )}
         </section>
 
         <aside className="flex flex-col gap-3 rounded-3xl bg-white p-4 ring-1 ring-neutral-200">

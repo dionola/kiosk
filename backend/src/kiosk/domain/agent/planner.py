@@ -91,6 +91,15 @@ def _exact_item(text: str, catalog: Catalog) -> MenuItem | None:
     return next((item for item in catalog.menu.items if normalize(item.name) == wanted), None)
 
 
+def _search_action(phrase: str, catalog: Catalog, quantity: int, note: str | None) -> Action:
+    candidates = catalog.search(phrase, limit=4)
+    if not candidates:
+        return Unknown(query=phrase, suggestions=catalog.menu.items[:3])
+    if len(candidates) == 1 or normalize(candidates[0].name) == normalize(phrase):
+        return AddItem(item_id=candidates[0].id, quantity=quantity, notes=note)
+    return Clarify(query=phrase, options=candidates[:3])
+
+
 def _resolve_phrase(text: str, catalog: Catalog, quantity: int, note: str | None) -> Action:
     exact = _exact_item(text, catalog)
     if exact is not None:
@@ -98,12 +107,10 @@ def _resolve_phrase(text: str, catalog: Catalog, quantity: int, note: str | None
     phrase = clean_item_phrase(text)
     if not phrase:
         return Unknown(query=text, suggestions=catalog.menu.items[:3])
-    candidates = catalog.search(phrase, limit=4)
-    if not candidates:
-        return Unknown(query=phrase, suggestions=catalog.menu.items[:3])
-    if len(candidates) == 1 or normalize(candidates[0].name) == normalize(phrase):
-        return AddItem(item_id=candidates[0].id, quantity=quantity, notes=note)
-    return Clarify(query=phrase, options=candidates[:3])
+    exact = _exact_item(phrase, catalog)
+    if exact is not None:
+        return AddItem(item_id=exact.id, quantity=quantity, notes=note)
+    return _search_action(phrase, catalog, quantity, note)
 
 
 def _add_action(segment: str, catalog: Catalog) -> Action:

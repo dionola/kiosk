@@ -43,7 +43,7 @@ const NOTES: Record<string, string> = {
   sauce: "no sauce",
 };
 
-const FILLERS = /\b(?:please|po|paki|order|add|addin|gusto|ko|ng|na|isang|isa|ang|mga|yung|iyong|nang|sa|with|may|para|the)\b/g;
+const FILLERS = /\b(?:please|po|paki|order|add|addin|gusto|ko|ng|na|isang|isa|ang|mga|yung|iyong|nang|sa|with|may|para|the|nga|naman|lang|rin|din)\b/g;
 const CHECKOUT = /\b(?:checkout|check out|bayaran|bayad|place order|order na|tapos na)\b/;
 const STATUS = /\b(?:status|kumusta na|asan na|saan na|ready na)\b/;
 const CART = /\b(?:cart|basket|tingnan|ilan na|ano na)\b/;
@@ -155,6 +155,8 @@ function addAction(segment: string, menu: Menu): AgentAction {
   if (exactPhrase) return addFor(exactPhrase.id, quantity, note);
   const phrase = cleanPhrase(withoutQuantity);
   if (!phrase) return { kind: "unknown", query: segment, suggestions: menu.items.slice(0, 3) };
+  const exactCleaned = exactItem(phrase, menu);
+  if (exactCleaned) return addFor(exactCleaned.id, quantity, note);
   return resolveSearch(phrase, menu, quantity, note);
 }
 
