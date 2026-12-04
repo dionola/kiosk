@@ -1,0 +1,51 @@
+import { z } from "zod";
+
+export const addLineSchema = z.object({
+  itemId: z.string().min(1),
+  quantity: z.number().int().min(1).max(99),
+  optionIds: z.array(z.string()).optional(),
+  notes: z.string().max(200).nullable().optional(),
+});
+
+export const updateLineSchema = z.object({
+  quantity: z.number().int().min(1).max(99).optional(),
+  optionIds: z.array(z.string()).optional(),
+  notes: z.string().max(200).nullable().optional(),
+});
+
+export const discountSchema = z
+  .object({
+    type: z.enum(["senior", "pwd"]),
+    idNumber: z.string().min(1).max(80),
+    name: z.string().min(1).max(120),
+    covers: z.number().int().min(1).max(20).default(1),
+    diners: z.number().int().min(1).max(50).default(1),
+  })
+  .refine((value) => value.covers <= value.diners, {
+    message: "covers cannot exceed diners",
+  });
+
+export const createOrderSchema = z.object({
+  sessionId: z.string().min(1),
+  orderType: z.enum(["dine-in", "take-out"]),
+  source: z.enum(["kiosk", "phone", "pos", "agent"]).default("kiosk"),
+  tableId: z.string().max(40).nullable().optional(),
+  discount: discountSchema.nullable().optional(),
+});
+
+export const transitionSchema = z.object({
+  event: z.enum([
+    "start_preparing",
+    "mark_ready",
+    "mark_served",
+    "complete",
+    "cancel",
+    "pay",
+    "refund",
+    "void",
+  ]),
+  expectedVersion: z.number().int().min(1),
+  reason: z.string().max(300).nullable().optional(),
+});
+
+export const roleSchema = z.enum(["cashier", "kitchen", "manager", "system"]);

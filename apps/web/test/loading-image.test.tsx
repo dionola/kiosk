@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import LoadingImage from "@/components/ui/LoadingImage";
+import { LoadingImage } from "@kiosk/ui";
 
 describe("LoadingImage", () => {
   it("uses the fallback when src is missing", () => {

@@ -1,4 +1,4 @@
-import { SurfacePage } from "@/components/ui/SurfacePage";
+import { SurfacePage } from "@kiosk/ui";
 
 export default function KitchenPage() {
   return (

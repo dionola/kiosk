@@ -56,3 +56,15 @@ synth:
 	pnpm --filter infra synth
 
 check: lint typecheck test synth
+
+# Conventional track (Vercel-style full stack, local Postgres)
+.PHONY: conventional conventional-db conventional-setup
+
+conventional:
+	pnpm --filter conventional dev
+
+conventional-db:
+	createdb kiosk 2>/dev/null || true
+	cd apps/conventional && pnpm db:migrate && pnpm db:seed
+
+conventional-setup: setup conventional-db

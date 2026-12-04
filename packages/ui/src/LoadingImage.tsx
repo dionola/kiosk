@@ -73,10 +73,14 @@ function ImageFrame({
 
 function ImageBody({ state, onLoad, onError, ...props }: ImageBodyProps) {
   if (!props.src) {
-    return <ImageFallback fallback={props.fallback} skeletonClassName={props.skeletonClassName ?? ""} />;
+    return (
+      <ImageFallback fallback={props.fallback} skeletonClassName={props.skeletonClassName ?? ""} />
+    );
   }
   if (state === "error") {
-    return <ImageFallback fallback={props.fallback} skeletonClassName={props.skeletonClassName ?? ""} />;
+    return (
+      <ImageFallback fallback={props.fallback} skeletonClassName={props.skeletonClassName ?? ""} />
+    );
   }
   return <ImageFrame {...props} src={props.src} state={state} onLoad={onLoad} onError={onError} />;
 }
