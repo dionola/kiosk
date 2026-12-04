@@ -123,6 +123,14 @@ export interface PaymentTender {
   reference?: string | null;
 }
 
+export interface QrPayment {
+  intentId: string;
+  provider: "fake" | "paymongo";
+  amount: number;
+  qrImageUrl: string;
+  expiresAt: string;
+}
+
 export interface PaymentView {
   id: string;
   method: PaymentMethod;

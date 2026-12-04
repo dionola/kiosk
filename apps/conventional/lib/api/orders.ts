@@ -363,6 +363,11 @@ export async function recordPayment(
   return view(updated, lines);
 }
 
+export async function getOrderRecord(orderId: string): Promise<OrderView> {
+  const { order, lines } = await loadOrder(orderId);
+  return view(order, lines);
+}
+
 export async function getOrder(orderId: string, token: string): Promise<OrderView> {
   verifyOrderToken(token, orderId);
   const { order, lines } = await loadOrder(orderId);

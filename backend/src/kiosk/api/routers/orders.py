@@ -1,5 +1,6 @@
 """Order creation, status and the phase-1 staff transition endpoint."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -11,13 +12,17 @@ from kiosk.api.schemas import (
     OrderCreateRequest,
     OrderView,
     PaymentRequest,
+    SimulateQrRequest,
     TransitionRequest,
     TransitionResponse,
 )
+from kiosk.config import get_settings
 from kiosk.domain.orders.commands import CreateOrder
-from kiosk.domain.orders.models import OrderStatus
+from kiosk.domain.orders.models import OrderStatus, PaymentStatus
 from kiosk.domain.orders.service import OrderService
-from kiosk.domain.orders.state_machine import Actor
+from kiosk.domain.orders.state_machine import Actor, Role
+from kiosk.domain.payments import PaymentMethod, PaymentTender
+from kiosk.domain.payments_qr import QrPayment, create_fake_qr
 
 router = APIRouter(prefix="/v1/orders", tags=["orders"])
 OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
@@ -110,6 +115,45 @@ def record_payment(
         expected_version=body.expected_version,
     )
     return OrderView.from_order(order)
+
+
+@router.post("/{order_id}/payments/qr", response_model=QrPayment)
+def create_qr_payment(
+    order_id: str,
+    service: OrderServiceDep,
+) -> QrPayment:
+    """Create a demo GCash/Maya QR intent for an unpaid order."""
+    order = service.get(order_id)
+    if order.payment_status is not PaymentStatus.UNPAID:
+        raise HTTPException(status_code=409, detail="Order is already paid")
+    if order.status is OrderStatus.CANCELLED:
+        raise HTTPException(status_code=409, detail="Order is cancelled")
+    return create_fake_qr(order.order_id, order.pricing.total, datetime.now(UTC))
+
+
+@router.post("/{order_id}/payments/qr/simulate", response_model=OrderView)
+def simulate_qr_payment(
+    order_id: str,
+    body: SimulateQrRequest,
+    service: OrderServiceDep,
+) -> OrderView:
+    """Local-only fake of the PayMongo payment.paid webhook."""
+    if not get_settings().payments_fake_enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+    order = service.get(order_id)
+    paid = service.record_payment(
+        order_id=order_id,
+        tenders=[
+            PaymentTender(
+                method=PaymentMethod.GCASH,
+                amount=order.pricing.total,
+                reference=body.intent_id,
+            )
+        ],
+        actor=Actor(id="paymongo-fake", role=Role.SYSTEM),
+        expected_version=order.version,
+    )
+    return OrderView.from_order(paid)
 
 
 @router.post("/{order_id}/transitions", response_model=TransitionResponse)

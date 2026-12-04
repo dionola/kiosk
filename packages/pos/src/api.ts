@@ -3,6 +3,7 @@ import type {
   OrderEvent,
   OrderView,
   PaymentTender,
+  QrPayment,
   Role,
 } from "@kiosk/contracts";
 
@@ -27,4 +28,6 @@ export interface PosApi {
     expectedVersion: number,
     role: Role,
   ): Promise<OrderView>;
+  createQrPayment(orderId: string, role: Role): Promise<QrPayment>;
+  simulateQrPayment(orderId: string, intentId: string, role: Role): Promise<OrderView>;
 }

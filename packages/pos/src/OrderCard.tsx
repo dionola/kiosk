@@ -29,7 +29,9 @@ export function OrderCard({
   order: OrderView;
   role: Role;
   busy: boolean;
-  onAction: (event: "start_preparing" | "mark_ready" | "mark_served" | "cancel") => void;
+  onAction: (
+    event: "start_preparing" | "mark_ready" | "mark_served" | "cancel" | "refund" | "void",
+  ) => void;
   onPay: () => void;
   onDiscount: () => void;
   onReceipt: () => void;
@@ -113,6 +115,16 @@ export function OrderCard({
           {canCancel && (
             <Button size="md" variant="ghost" disabled={busy} onClick={() => onAction("cancel")}>
               Cancel
+            </Button>
+          )}
+          {manager && order.paymentStatus === "paid" && order.status !== "cancelled" && (
+            <Button size="md" variant="danger" disabled={busy} onClick={() => onAction("refund")}>
+              Refund
+            </Button>
+          )}
+          {manager && order.paymentStatus === "unpaid" && (
+            <Button size="md" variant="danger" disabled={busy} onClick={() => onAction("void")}>
+              Void
             </Button>
           )}
         </div>

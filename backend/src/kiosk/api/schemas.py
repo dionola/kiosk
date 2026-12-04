@@ -136,6 +136,10 @@ class PaymentRequest(CamelModel):
     expected_version: int
 
 
+class SimulateQrRequest(CamelModel):
+    intent_id: str
+
+
 class AvailabilityRequest(CamelModel):
     available: bool
 

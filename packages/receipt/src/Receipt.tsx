@@ -72,6 +72,7 @@ export function Receipt({
         </>
       )}
       <div className="my-2 border-t border-dashed border-black" />
+      <p className="text-center text-[11px] uppercase">Payment: {order.paymentStatus}</p>
       <p className="text-center text-[11px]">Thank you! This is a demo receipt.</p>
     </div>
   );

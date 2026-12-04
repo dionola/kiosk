@@ -20,11 +20,13 @@ export function PaymentModal({
   busy,
   onClose,
   onSubmit,
+  onQr,
 }: {
   order: OrderView;
   busy: boolean;
   onClose: () => void;
   onSubmit: (tenders: PaymentTender[]) => void;
+  onQr: () => void;
 }) {
   const [rows, setRows] = useState<TenderRow[]>([
     { method: "cash", amount: order.pricing.total, tendered: order.pricing.total },
@@ -149,9 +151,14 @@ export function PaymentModal({
             Tender total must equal the order total before confirming.
           </p>
         )}
-        <Button size="lg" className="w-full" disabled={!valid || busy} onClick={submit}>
-          {busy ? "Recording payment…" : "Confirm payment"}
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button size="lg" className="w-full" disabled={!valid || busy} onClick={submit}>
+            {busy ? "Recording payment…" : "Confirm payment"}
+          </Button>
+          <Button variant="secondary" onClick={onQr}>
+            Use GCash / Maya QR
+          </Button>
+        </div>
       </div>
     </div>
   );

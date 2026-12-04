@@ -15,6 +15,7 @@ import type { PosApi } from "./api";
 import { DiscountModal } from "./DiscountModal";
 import { OrderCard } from "./OrderCard";
 import { PaymentModal } from "./PaymentModal";
+import { QrPaymentModal } from "./QrPaymentModal";
 import { ReceiptModal } from "./ReceiptModal";
 
 const FILTERS: Array<{ label: string; value: "all" | OrderStatus }> = [
@@ -35,6 +36,7 @@ export function PosApp({ api }: { api: PosApi }) {
   const [payOrder, setPayOrder] = useState<OrderView | null>(null);
   const [discountOrder, setDiscountOrder] = useState<OrderView | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<OrderView | null>(null);
+  const [qrOrder, setQrOrder] = useState<OrderView | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -53,8 +55,8 @@ export function PosApp({ api }: { api: PosApi }) {
 
   const act = async (order: OrderView, event: OrderEvent) => {
     let reason: string | null = null;
-    if (event === "cancel") {
-      reason = window.prompt("Reason for cancelling this order?");
+    if (event === "cancel" || event === "refund" || event === "void") {
+      reason = window.prompt(`Reason for ${event}?`);
       if (!reason) return;
     }
     setBusyId(order.orderId);
@@ -202,6 +204,10 @@ export function PosApp({ api }: { api: PosApi }) {
           busy={busyId === payOrder.orderId}
           onClose={() => setPayOrder(null)}
           onSubmit={(tenders) => void takePayment(tenders)}
+          onQr={() => {
+            setQrOrder(payOrder);
+            setPayOrder(null);
+          }}
         />
       )}
       {discountOrder && (
@@ -210,6 +216,19 @@ export function PosApp({ api }: { api: PosApi }) {
           busy={busyId === discountOrder.orderId}
           onClose={() => setDiscountOrder(null)}
           onSubmit={(discount) => void applyDiscount(discount)}
+        />
+      )}
+      {qrOrder && (
+        <QrPaymentModal
+          api={api}
+          order={qrOrder}
+          role={role}
+          onClose={() => setQrOrder(null)}
+          onPaid={(updated) => {
+            replaceOrder(updated);
+            setQrOrder(null);
+            setReceiptOrder(updated);
+          }}
         />
       )}
       {receiptOrder && (

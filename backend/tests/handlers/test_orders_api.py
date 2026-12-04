@@ -131,6 +131,22 @@ def test_discount_and_counter_payment(client: TestClient) -> None:
     assert read.json()["discount"]["idNumber"] == "SC-123"
 
 
+def test_qr_payment_simulation(client: TestClient) -> None:
+    created = _order(client, "qr-key")
+    order = created["order"]
+    qr = client.post(f"/v1/orders/{order['orderId']}/payments/qr")
+    assert qr.status_code == 200
+    intent = qr.json()
+    assert intent["qrImageUrl"].startswith("data:image/svg+xml;base64,")
+    paid = client.post(
+        f"/v1/orders/{order['orderId']}/payments/qr/simulate",
+        json={"intentId": intent["intentId"]},
+    )
+    assert paid.status_code == 200
+    assert paid.json()["paymentStatus"] == "paid"
+    assert paid.json()["payments"][0]["method"] == "gcash"
+
+
 def test_order_validation_and_token_rejection(client: TestClient) -> None:
     created = _order(client)
     order_id = created["order"]["orderId"]

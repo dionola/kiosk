@@ -3,6 +3,7 @@ import type {
   DiscountGrant,
   OrderView,
   PaymentTender,
+  QrPayment,
   Role,
 } from "@kiosk/contracts";
 import type { PosApi } from "@kiosk/pos";
@@ -38,5 +39,16 @@ export const posApi: PosApi = {
       method: "POST",
       headers: { "X-Actor-Role": role, "X-Actor-Id": `${role}-pos` },
       body: JSON.stringify({ tenders, expectedVersion }),
+    }),
+  createQrPayment: (orderId: string, role: Role) =>
+    request<QrPayment>(`/api/orders/${orderId}/payments/qr`, {
+      method: "POST",
+      headers: { "X-Actor-Role": role, "X-Actor-Id": `${role}-pos` },
+    }),
+  simulateQrPayment: (orderId: string, intentId: string, role: Role) =>
+    request<OrderView>(`/api/orders/${orderId}/payments/qr/simulate`, {
+      method: "POST",
+      headers: { "X-Actor-Role": role, "X-Actor-Id": `${role}-pos` },
+      body: JSON.stringify({ intentId }),
     }),
 };
