@@ -64,6 +64,7 @@ export async function updateMenuItem(
     available: row.available,
     archived: row.archived,
     optionGroupIds: await itemGroupIds(itemId),
+    schedule: row.schedule,
   };
 }
 
@@ -98,6 +99,7 @@ function toMenuItem(row: typeof menuItems.$inferSelect): MenuItem {
     aliases: row.aliases,
     station: row.station,
     discountEligible: row.discountEligible,
+    schedule: row.schedule,
   };
 }
 
@@ -111,6 +113,7 @@ function createValues(input: MenuItemCreateInput, sequence: number) {
     image: input.image ?? null,
     available: input.available ?? true,
     sequence,
+    schedule: input.schedule ?? null,
   };
 }
 
@@ -276,6 +279,7 @@ export async function loadMenu(): Promise<Menu> {
     aliases: item.aliases ?? [],
     station: item.station,
     discountEligible: item.discountEligible,
+    schedule: item.schedule,
   }));
   return {
     version: meta.version,

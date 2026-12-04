@@ -1,5 +1,8 @@
 """Menu read model and search."""
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from boto3.dynamodb.table import TableResource
 from fastapi.testclient import TestClient
 
@@ -169,6 +172,37 @@ def test_manager_edits_modifier_group(client: TestClient) -> None:
     assert invalid.status_code == 422
     assert forbidden.status_code == 403
     assert missing.status_code == 404
+
+
+def test_schedule_blocks_items_outside_the_window(client: TestClient) -> None:
+    today = (datetime.now(ZoneInfo("Asia/Manila")).weekday() + 1) % 7
+    tomorrow = (today + 1) % 7
+    scheduled = client.patch(
+        "/v1/menu/items/yumburger",
+        json={"schedule": {"days": [tomorrow], "startMinute": 0, "endMinute": 1439}},
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert scheduled.status_code == 200, scheduled.text
+    assert scheduled.json()["schedule"]["days"] == [tomorrow]
+
+    session = client.post("/v1/sessions").json()
+    blocked = client.post(
+        f"/v1/sessions/{session['sessionId']}/cart/lines",
+        json={"itemId": "yumburger", "quantity": 1},
+    )
+    assert blocked.status_code == 422
+
+    cleared = client.patch(
+        "/v1/menu/items/yumburger",
+        json={"schedule": {"days": [], "startMinute": 0, "endMinute": 0}},
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert cleared.status_code == 200
+    allowed = client.post(
+        f"/v1/sessions/{session['sessionId']}/cart/lines",
+        json={"itemId": "yumburger", "quantity": 1},
+    )
+    assert allowed.status_code == 200
 
 
 def test_menu_not_published(table: TableResource) -> None:

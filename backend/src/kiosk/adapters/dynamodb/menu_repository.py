@@ -135,6 +135,7 @@ class MenuRepository:
             "available",
             "archived",
             "option_group_ids",
+            "schedule",
         }
         updates = {key: value for key, value in fields.items() if key in allowed}
         if not updates:
@@ -180,6 +181,7 @@ class MenuRepository:
             available=bool(fields.get("available", True)),
             sequence=int(sequence),
             option_group_ids=list(fields.get("option_group_ids", [])),
+            schedule=fields.get("schedule"),
         )
         self._table.put_item(
             Item=_with_keys(

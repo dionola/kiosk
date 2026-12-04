@@ -41,6 +41,12 @@ export interface Category {
   sequence: number;
 }
 
+export interface AvailabilitySchedule {
+  days: number[];
+  startMinute: number;
+  endMinute: number;
+}
+
 export interface MenuItem {
   id: string;
   categoryId: string;
@@ -54,6 +60,7 @@ export interface MenuItem {
   aliases: string[];
   station: string;
   discountEligible: boolean;
+  schedule?: AvailabilitySchedule | null;
 }
 
 export interface MenuItemPatch {
@@ -64,6 +71,7 @@ export interface MenuItemPatch {
   available?: boolean;
   archived?: boolean;
   optionGroupIds?: string[];
+  schedule?: AvailabilitySchedule | null;
 }
 
 export interface MenuItemCreateInput {
@@ -75,6 +83,7 @@ export interface MenuItemCreateInput {
   available?: boolean;
   sequence?: number;
   optionGroupIds?: string[];
+  schedule?: AvailabilitySchedule | null;
 }
 
 export interface MenuItemUpdateResult extends MenuItemPatch {

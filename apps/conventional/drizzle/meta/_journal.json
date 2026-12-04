@@ -36,6 +36,13 @@
       "when": 1796422379049,
       "tag": "0004_brainy_prima",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796426618602,
+      "tag": "0005_watery_franklin_richards",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,12 @@ export const transitionSchema = z.object({
 
 export const roleSchema = z.enum(["cashier", "kitchen", "manager", "system"]);
 
+export const scheduleSchema = z.object({
+  days: z.array(z.number().int().min(0).max(6)).max(7),
+  startMinute: z.number().int().min(0).max(1439),
+  endMinute: z.number().int().min(0).max(1439),
+});
+
 export const menuItemPatchSchema = z.object({
   name: z.string().min(1).max(160).optional(),
   description: z.string().max(600).nullable().optional(),
@@ -60,6 +66,7 @@ export const menuItemPatchSchema = z.object({
   available: z.boolean().optional(),
   archived: z.boolean().optional(),
   optionGroupIds: z.array(z.string()).optional(),
+  schedule: scheduleSchema.nullable().optional(),
 });
 
 export const menuItemCreateSchema = z.object({
@@ -71,6 +78,7 @@ export const menuItemCreateSchema = z.object({
   available: z.boolean().optional(),
   sequence: z.number().int().min(0).optional(),
   optionGroupIds: z.array(z.string()).optional(),
+  schedule: scheduleSchema.nullable().optional(),
 });
 
 export const discountRequestSchema = z.object({

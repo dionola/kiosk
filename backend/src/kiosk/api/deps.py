@@ -64,6 +64,7 @@ def get_cart_service(
         clock,
         branch_id=settings.branch_id,
         ttl_hours=settings.cart_ttl_hours,
+        timezone_name=settings.business_timezone,
     )
 
 

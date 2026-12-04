@@ -7,6 +7,7 @@ import { cartLineOptions, cartLines, carts, menuItems } from "../db/schema";
 import { ConflictError, NotFoundError, ValidationError } from "../domain/errors";
 import { newId } from "../domain/ids";
 import { resolveOptions } from "../domain/options";
+import { isWithinSchedule } from "../domain/schedule";
 import { priceLines, type ChoiceLine } from "../domain/pricing";
 import { loadMenu } from "./menu";
 
@@ -120,6 +121,9 @@ function validateSelection(menu: Menu, itemId: string, optionIds: string[]): str
   const item = menu.items.find((candidate) => candidate.id === itemId);
   if (!item) throw new ValidationError("Menu item does not exist");
   if (!item.available) throw new ValidationError("Menu item is unavailable");
+  if (!isWithinSchedule(item.schedule)) {
+    throw new ValidationError("Menu item is outside its availability window");
+  }
   return resolveOptions(item, menu.optionGroups, optionIds)
     .map((option) => option.id)
     .sort();

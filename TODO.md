@@ -22,7 +22,8 @@
 - [x] Admin: create items and archive (soft delete)
 - [x] Admin: attach/detach existing modifier groups per item
 - [x] Admin: edit modifier group contents (name, required, min/max, options, price deltas)
-- [ ] Admin: combos and availability schedules
+- [x] Admin: per-item availability schedules (days, time window, overnight)
+- [ ] Admin: combo meals
 - [x] Admin: audit log viewer (order transitions, manager-only)
 - [ ] Admin: staff management and discount rules
 - [x] Shifts: open/close, cash count, variance

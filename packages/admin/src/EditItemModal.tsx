@@ -4,6 +4,15 @@ import { useState } from "react";
 import type { Category, MenuItem, MenuItemCreateInput, OptionGroup } from "@kiosk/contracts";
 import { Button } from "@kiosk/ui";
 
+function minutesToTime(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+function timeToMinutes(value: string): number {
+  const [hours, minutes] = value.split(":").map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+}
+
 export function EditItemModal({
   item,
   categories,
@@ -26,6 +35,15 @@ export function EditItemModal({
   const [image, setImage] = useState(item?.image ?? "");
   const [available, setAvailable] = useState(item?.available ?? true);
   const [optionGroupIds, setOptionGroupIds] = useState<string[]>(item?.optionGroupIds ?? []);
+  const [useSchedule, setUseSchedule] = useState(Boolean(item?.schedule?.days.length));
+  const [days, setDays] = useState<number[]>(item?.schedule?.days ?? []);
+  const [startTime, setStartTime] = useState(minutesToTime(item?.schedule?.startMinute ?? 360));
+  const [endTime, setEndTime] = useState(minutesToTime(item?.schedule?.endMinute ?? 600));
+
+  const toggleDay = (day: number) =>
+    setDays((current) =>
+      current.includes(day) ? current.filter((value) => value !== day) : [...current, day].sort(),
+    );
 
   const toggleGroup = (groupId: string) =>
     setOptionGroupIds((current) =>
@@ -103,6 +121,56 @@ export function EditItemModal({
             maxLength={600}
           />
         </label>
+        <fieldset className="space-y-2 rounded-2xl border border-neutral-200 p-3">
+          <legend className="px-1 text-xs font-bold uppercase text-neutral-500">Availability</legend>
+          <label className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+            <input
+              type="checkbox"
+              checked={useSchedule}
+              onChange={(event) => setUseSchedule(event.target.checked)}
+              className="h-4 w-4"
+            />
+            Only available during a window
+          </label>
+          {useSchedule && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => (
+                  <label key={label} className="flex items-center gap-1 text-xs font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={days.includes(day)}
+                      onChange={() => toggleDay(day)}
+                      className="h-4 w-4"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div className="flex gap-3">
+                <label className="text-xs font-bold uppercase text-neutral-500">
+                  From
+                  <input
+                    type="time"
+                    value={startTime}
+                    onChange={(event) => setStartTime(event.target.value)}
+                    className="mt-1 block rounded-xl border border-neutral-300 px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="text-xs font-bold uppercase text-neutral-500">
+                  To
+                  <input
+                    type="time"
+                    value={endTime}
+                    onChange={(event) => setEndTime(event.target.value)}
+                    className="mt-1 block rounded-xl border border-neutral-300 px-3 py-2 text-sm"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+        </fieldset>
+
         <fieldset className="space-y-2">
           <legend className="text-xs font-bold uppercase text-neutral-500">Modifier groups</legend>
           {Object.values(groups).map((group) => (
@@ -140,6 +208,13 @@ export function EditItemModal({
               image: image.trim() || null,
               available,
               optionGroupIds,
+              schedule: useSchedule
+                ? {
+                    days,
+                    startMinute: timeToMinutes(startTime),
+                    endMinute: timeToMinutes(endTime),
+                  }
+                : { days: [], startMinute: 0, endMinute: 0 },
             })
           }
         >

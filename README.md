@@ -161,3 +161,9 @@ replaces the adapter on AWS.
 
 `/admin/audit` lists order transitions for one business day with order number, actor and
 from/to status. Conventional reads `order_events`; serverless reads the branch/day audit GSI feed.
+
+## Availability schedules
+
+Items can be limited to days and a time window in the item editor. The server enforces the window on
+add-to-cart in Asia/Manila, including overnight windows such as 22:00–02:00; empty days mean always
+available.

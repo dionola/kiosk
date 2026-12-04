@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { PaymentView } from "@kiosk/contracts";
+import type { AvailabilitySchedule, PaymentView } from "@kiosk/contracts";
 import {
   boolean,
   index,
@@ -42,6 +42,7 @@ export const menuItems = pgTable(
     station: text("station").notNull().default("counter"),
     discountEligible: boolean("discount_eligible").notNull().default(true),
     aliases: jsonb("aliases").$type<string[]>().notNull().default([]),
+    schedule: jsonb("schedule").$type<AvailabilitySchedule | null>(),
   },
   (table) => ({ category: index("menu_items_category_idx").on(table.categoryId) }),
 );

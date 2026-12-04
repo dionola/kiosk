@@ -68,6 +68,7 @@ export function AdminApp({ api }: { api: AdminApi }) {
           image: input.image,
           available: input.available,
           optionGroupIds: input.optionGroupIds,
+          schedule: input.schedule,
         });
         replaceItem({ ...current, ...updated });
       } else {

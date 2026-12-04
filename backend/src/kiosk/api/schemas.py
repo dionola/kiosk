@@ -9,7 +9,7 @@ from pydantic import Field
 from kiosk.domain.base import CamelModel
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.discounts import DiscountGrant
-from kiosk.domain.menu.models import MenuItem
+from kiosk.domain.menu.models import AvailabilitySchedule, MenuItem
 from kiosk.domain.notifications import Notification, mask_phone
 from kiosk.domain.orders.models import (
     Order,
@@ -160,6 +160,7 @@ class MenuItemUpdate(CamelModel):
     available: bool | None = None
     archived: bool | None = None
     option_group_ids: list[str] | None = None
+    schedule: AvailabilitySchedule | None = None
 
 
 class MenuItemCreate(CamelModel):
@@ -171,6 +172,7 @@ class MenuItemCreate(CamelModel):
     available: bool = True
     sequence: int | None = Field(default=None, ge=0)
     option_group_ids: list[str] = Field(default_factory=list)
+    schedule: AvailabilitySchedule | None = None
 
 
 class BoardOrderView(CamelModel):
