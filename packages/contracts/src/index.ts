@@ -199,6 +199,31 @@ export const DEMO_BUSINESS = {
   address: "Demo branch · Philippines",
 } as const;
 
+export interface PaymentTotal {
+  method: string;
+  amount: number;
+}
+
+export interface ItemTotal {
+  itemId: string;
+  name: string;
+  quantity: number;
+  total: number;
+}
+
+export interface DailyReport {
+  businessDate: string;
+  orderCount: number;
+  cancelledCount: number;
+  grossSales: number;
+  discounts: number;
+  vat: number;
+  total: number;
+  refunds: number;
+  payments: PaymentTotal[];
+  items: ItemTotal[];
+}
+
 export interface ApiErrorBody {
   error: {
     code: string;

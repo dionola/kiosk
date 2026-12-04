@@ -20,6 +20,8 @@ kiosk / phone → POS → kitchen display → board, plus a manager menu-availab
 
 Payments: counter cash, GCash/Maya, split tender, change, senior/PWD discount, QR Ph demo provider, manager refunds/voids, digital/print receipt. Phone orders can opt in to one SMS when ready; the fake provider records the message on the order.
 
+Managers get a shared daily sales report at `/admin/reports` with payment and item breakdowns and CSV export, backed by `GET /v1/reports/daily` and `GET /api/reports/daily`.
+
 POS, kitchen and the board subscribe to local SSE (`/api/events`, `/v1/events`) and refresh on every order event; production AWS replaces the serverless stream with AppSync Events.
 
 Phone ordering is the same kiosk UI at `/order?table=12`. Admin currently toggles availability; full menu

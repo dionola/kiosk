@@ -94,13 +94,21 @@ export function AdminApp({ api }: { api: AdminApi }) {
             {menu.items.length} items · {soldOut} sold out · changes apply immediately
           </p>
         </div>
-        <input
-          aria-label="Search menu"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search items…"
-          className="min-h-11 w-full rounded-xl border border-neutral-300 px-3 sm:w-72"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/admin/reports"
+            className="min-h-11 rounded-xl px-4 py-2 text-sm font-bold text-neutral-700 hover:bg-neutral-100"
+          >
+            Daily report
+          </a>
+          <input
+            aria-label="Search menu"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search items…"
+            className="min-h-11 w-full rounded-xl border border-neutral-300 px-3 sm:w-72"
+          />
+        </div>
       </header>
 
       {error && (

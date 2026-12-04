@@ -13,7 +13,7 @@ from mangum import Mangum
 from kiosk import __version__
 from kiosk.api.errors import install_error_handlers
 from kiosk.api.middleware import install_request_id
-from kiosk.api.routers import board, cart, events, health, menu, orders
+from kiosk.api.routers import board, cart, events, health, menu, orders, reports
 from kiosk.config import Settings, get_settings
 
 
@@ -40,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(orders.router)
     app.include_router(board.router)
     app.include_router(events.router)
+    app.include_router(reports.router)
     return app
 
 

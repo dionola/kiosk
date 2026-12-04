@@ -23,7 +23,8 @@
 - [ ] Admin: option groups, modifiers, combos, availability schedules
 - [ ] Admin: staff management, discounts, audit log viewer
 - [ ] Shifts: open/close, cash count, variance
-- [ ] X/Z readings and sales reports (CSV)
+- [x] Daily sales report (shared UI, both APIs, CSV export)
+- [ ] X/Z readings, open/close shift totals
 - [ ] Thermal ESC/POS bridge
 
 ### Phase 4 — agent + evals
