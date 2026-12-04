@@ -23,7 +23,8 @@
 - [x] Admin: attach/detach existing modifier groups per item
 - [x] Admin: edit modifier group contents (name, required, min/max, options, price deltas)
 - [ ] Admin: combos and availability schedules
-- [ ] Admin: staff management, discounts, audit log viewer
+- [x] Admin: audit log viewer (order transitions, manager-only)
+- [ ] Admin: staff management and discount rules
 - [x] Shifts: open/close, cash count, variance
 - [x] Daily sales report (shared UI, both APIs, CSV export)
 - [x] X/Z readings and open/close shift totals

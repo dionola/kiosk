@@ -17,6 +17,7 @@ from kiosk.api.errors import install_error_handlers
 from kiosk.api.middleware import install_request_id
 from kiosk.api.routers import (
     agent,
+    audit,
     auth,
     board,
     cart,
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(events.router)
     app.include_router(reports.router)
     app.include_router(auth.router)
+    app.include_router(audit.router)
     app.include_router(agent.router)
     app.include_router(shifts.router)
     return app

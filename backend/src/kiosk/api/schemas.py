@@ -226,3 +226,16 @@ class OptionGroupUpdate(CamelModel):
 class LoginRequest(CamelModel):
     email: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=6, max_length=200)
+
+
+class AuditEntry(CamelModel):
+    id: str
+    order_id: str
+    order_number_display: str | None = None
+    event: str
+    actor_id: str
+    actor_role: str
+    from_status: str | None = None
+    to_status: str | None = None
+    reason: str | None = None
+    occurred_at: datetime

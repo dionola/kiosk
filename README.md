@@ -156,3 +156,8 @@ Conventional uses the `option_groups`/`options` tables; serverless updates the e
 Set `AUTH_REQUIRED=true` to reject the legacy `X-Actor-Role` header and require a signed session for
 manager endpoints. Local default is `false` so demo scripts and Playwright keep working. Cognito
 replaces the adapter on AWS.
+
+## Audit log
+
+`/admin/audit` lists order transitions for one business day with order number, actor and
+from/to status. Conventional reads `order_events`; serverless reads the branch/day audit GSI feed.

@@ -239,6 +239,19 @@ export interface ItemTotal {
   total: number;
 }
 
+export interface AuditEntry {
+  id: string;
+  orderId: string;
+  orderNumberDisplay: string | null;
+  event: string;
+  actorId: string;
+  actorRole: string;
+  fromStatus: string | null;
+  toStatus: string | null;
+  reason: string | null;
+  occurredAt: string;
+}
+
 export type StaffRole = "cashier" | "kitchen" | "manager";
 
 export interface StaffSession {

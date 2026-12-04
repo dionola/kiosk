@@ -46,3 +46,14 @@ class AuditRepository:
             ScanIndexForward=True,
         )
         return list(response.get("Items", []))
+
+    def list_by_day(self, business_date: str, limit: int = 100) -> list[dict[str, Any]]:
+        response = self._table.query(
+            IndexName="GSI1",
+            KeyConditionExpression=Key("GSI1PK").eq(
+                f"BRANCH#{self._branch_id}#AUDIT#{business_date}"
+            ),
+            ScanIndexForward=False,
+            Limit=limit,
+        )
+        return list(response.get("Items", []))

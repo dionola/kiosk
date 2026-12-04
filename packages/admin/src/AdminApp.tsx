@@ -158,6 +158,12 @@ export function AdminApp({ api }: { api: AdminApi }) {
             Shifts
           </a>
           <a
+            href="/admin/audit"
+            className="min-h-11 rounded-xl px-4 py-2 text-sm font-bold text-neutral-700 hover:bg-neutral-100"
+          >
+            Audit
+          </a>
+          <a
             href="/login"
             className="min-h-11 rounded-xl px-4 py-2 text-sm font-bold text-neutral-700 hover:bg-neutral-100"
           >

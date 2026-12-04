@@ -29,6 +29,11 @@ from kiosk.domain.orders.state_machine import Actor, Role
 from kiosk.domain.shifts.service import ShiftService
 
 
+def get_audit_repository() -> AuditRepository:
+    settings = get_settings()
+    return AuditRepository(get_table(), settings.branch_id)
+
+
 def get_menu_repository() -> MenuRepository:
     """Return a repository bound to the configured branch."""
     settings = get_settings()

@@ -84,4 +84,7 @@ test("manager report and shift pages render", async ({ page }) => {
 
   await page.goto("/admin/shifts");
   await expect(page.getByRole("heading", { name: "Shifts and cash" })).toBeVisible();
+
+  await page.goto("/admin/audit");
+  await expect(page.getByRole("heading", { name: "Audit log" })).toBeVisible();
 });
