@@ -47,7 +47,7 @@
 
 ### Phase 6 — auth + offline
 - [ ] Real staff auth/roles (Cognito in AWS; local adapter)
-- [ ] Offline POS queue + replay + conflict UI
+- [x] Offline POS queue + replay + conflict UI (localStorage)
 - [ ] Semaphore/AWS End User Messaging live provider
 - [ ] PayMongo live QR + webhook
 

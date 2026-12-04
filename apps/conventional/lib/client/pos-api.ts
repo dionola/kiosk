@@ -6,14 +6,19 @@ import type {
   QrPayment,
   Role,
 } from "@kiosk/contracts";
-import type { PosApi } from "@kiosk/pos";
+import { ApiError, type PosApi } from "@kiosk/pos";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
-  const response = await fetch(path, { ...init, headers });
+  let response: Response;
+  try {
+    response = await fetch(path, { ...init, headers });
+  } catch {
+    throw new ApiError("Network unavailable");
+  }
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.error?.message ?? "Request failed");
+  if (!response.ok) throw new ApiError(body?.error?.message ?? "Request failed", response.status);
   return body as T;
 }
 

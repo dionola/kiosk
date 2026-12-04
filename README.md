@@ -109,3 +109,10 @@ Current local baseline:
 | Task success | 96.7% (the two intentional off-menu cases count as failures) |
 
 AgentCore/Bedrock production wiring and the v1 live-model baseline are blocked on AWS credentials.
+
+## Offline POS
+
+The shared POS keeps a localStorage queue when the API is unreachable. Transitions and payments apply
+optimistically, the banner shows the queued count, and `online` (or the retry button) replays them in
+order. Replayed actions that conflict with a newer server version are listed for staff review instead
+of being retried silently.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   DiscountGrant,
   OrderEvent,
@@ -13,7 +13,14 @@ import { Button, cn } from "@kiosk/ui";
 
 import type { RealtimeApi } from "@kiosk/realtime";
 
+import { ApiError } from "./errors";
 import type { PosApi } from "./api";
+import {
+  loadQueue,
+  newMutationId,
+  saveQueue,
+  type QueuedMutation,
+} from "./queue";
 import { DiscountModal } from "./DiscountModal";
 import { OrderCard } from "./OrderCard";
 import { PaymentModal } from "./PaymentModal";
@@ -29,6 +36,37 @@ const FILTERS: Array<{ label: string; value: "all" | OrderStatus }> = [
 
 const ROLES: Role[] = ["cashier", "kitchen", "manager"];
 
+const NEXT_STATUS: Partial<Record<OrderEvent, OrderStatus>> = {
+  start_preparing: "preparing",
+  mark_ready: "ready",
+  mark_served: "served",
+  complete: "completed",
+  cancel: "cancelled",
+};
+
+function optimistic(order: OrderView, event: OrderEvent): OrderView {
+  const paymentStatus =
+    event === "pay" ? "paid" : event === "refund" ? "refunded" : event === "void" ? "voided" : order.paymentStatus;
+  return {
+    ...order,
+    status: NEXT_STATUS[event] ?? order.status,
+    paymentStatus,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function replayMutation(api: PosApi, item: QueuedMutation): Promise<void> {
+  if (item.kind === "transition") {
+    await api.transition(item.orderId, item.event, item.expectedVersion, item.role, item.reason);
+    return;
+  }
+  if (item.kind === "payment") {
+    await api.recordPayment(item.orderId, item.tenders, item.expectedVersion, item.role);
+    return;
+  }
+  await api.applyDiscount(item.orderId, item.discount, item.expectedVersion, item.role);
+}
+
 export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi }) {
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [role, setRole] = useState<Role>("cashier");
@@ -39,6 +77,12 @@ export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi 
   const [discountOrder, setDiscountOrder] = useState<OrderView | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<OrderView | null>(null);
   const [qrOrder, setQrOrder] = useState<OrderView | null>(null);
+  const [queue, setQueue] = useState<QueuedMutation[]>([]);
+  const [online, setOnline] = useState(true);
+  const [replaying, setReplaying] = useState(false);
+  const [conflicts, setConflicts] = useState<string[]>([]);
+  const [retryTick, setRetryTick] = useState(0);
+  const replayingRef = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -48,6 +92,71 @@ export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi 
       setError(reason instanceof Error ? reason.message : "Could not load orders");
     }
   }, [api, role]);
+
+  useEffect(() => {
+    setQueue(loadQueue());
+    setOnline(window.navigator.onLine);
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+
+  const enqueue = useCallback((mutation: QueuedMutation, order: OrderView, event?: OrderEvent) => {
+    const next = [...loadQueue(), mutation];
+    saveQueue(next);
+    setQueue(next);
+    if (event) {
+      setOrders((current) =>
+        current.map((item) => (item.orderId === order.orderId ? optimistic(item, event) : item)),
+      );
+    }
+    setError("Saved offline. It will sync when the connection returns.");
+  }, []);
+
+  useEffect(() => {
+    if (!online || replayingRef.current) return;
+    const pending = loadQueue();
+    if (pending.length === 0) return;
+    replayingRef.current = true;
+    let cancelled = false;
+    setReplaying(true);
+    void (async () => {
+      const remaining = [...pending];
+      const failed: string[] = [];
+      for (const item of pending) {
+        if (cancelled) break;
+        try {
+          await replayMutation(api, item);
+        } catch (error) {
+          if (error instanceof ApiError && error.network) break;
+          failed.push(`${item.kind} · ${item.orderId}: ${error instanceof Error ? error.message : "failed"}`);
+        }
+        remaining.shift();
+        saveQueue([...remaining]);
+        setQueue([...remaining]);
+      }
+      if (!cancelled) {
+        setConflicts(failed);
+        setReplaying(false);
+        replayingRef.current = false;
+        await refresh();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [online, retryTick, api, refresh]);
+
+  useEffect(() => {
+    if (!online || queue.length === 0) return;
+    const timer = setInterval(() => setRetryTick((tick) => tick + 1), 15000);
+    return () => clearInterval(timer);
+  }, [online, queue.length]);
 
   useEffect(() => {
     void refresh();
@@ -68,6 +177,22 @@ export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi 
       const updated = await api.transition(order.orderId, event, order.version, role, reason);
       setOrders((current) => current.map((item) => (item.orderId === updated.orderId ? updated : item)));
     } catch (caught) {
+      if (caught instanceof ApiError && caught.network) {
+        enqueue(
+          {
+            id: newMutationId(),
+            kind: "transition",
+            orderId: order.orderId,
+            event,
+            expectedVersion: order.version,
+            role,
+            reason,
+          },
+          order,
+          event,
+        );
+        return;
+      }
       setError(caught instanceof Error ? caught.message : "Action failed");
     } finally {
       setBusyId(null);
@@ -92,6 +217,22 @@ export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi 
       setPayOrder(null);
       setReceiptOrder(updated);
     } catch (reason) {
+      if (reason instanceof ApiError && reason.network) {
+        enqueue(
+          {
+            id: newMutationId(),
+            kind: "payment",
+            orderId: payOrder.orderId,
+            tenders,
+            expectedVersion: payOrder.version,
+            role,
+          },
+          payOrder,
+          "pay",
+        );
+        setPayOrder(null);
+        return;
+      }
       setError(reason instanceof Error ? reason.message : "Payment failed");
     } finally {
       setBusyId(null);
@@ -112,6 +253,21 @@ export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi 
       replaceOrder(updated);
       setDiscountOrder(null);
     } catch (reason) {
+      if (reason instanceof ApiError && reason.network) {
+        enqueue(
+          {
+            id: newMutationId(),
+            kind: "discount",
+            orderId: discountOrder.orderId,
+            discount,
+            expectedVersion: discountOrder.version,
+            role,
+          },
+          discountOrder,
+        );
+        setDiscountOrder(null);
+        return;
+      }
       setError(reason instanceof Error ? reason.message : "Could not apply discount");
     } finally {
       setBusyId(null);
@@ -148,6 +304,32 @@ export function PosApp({ api, realtime }: { api: PosApi; realtime?: RealtimeApi 
           </Button>
         </div>
       </header>
+
+      {(!online || queue.length > 0) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
+          <strong>{online ? "Syncing offline actions" : "Offline mode"}</strong>
+          <span className="text-sm">
+            {queue.length} action{queue.length === 1 ? "" : "s"} queued for replay
+            {replaying ? " · replaying…" : ""}.
+          </span>
+          {online && queue.length > 0 && !replaying && (
+            <Button variant="secondary" size="md" onClick={() => setRetryTick((tick) => tick + 1)}>
+              Retry now
+            </Button>
+          )}
+        </div>
+      )}
+
+      {conflicts.length > 0 && (
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800">
+          <p className="font-bold">{conflicts.length} queued action(s) conflicted and need review:</p>
+          <ul className="mt-1 list-disc pl-5 text-sm">
+            {conflicts.map((conflict) => (
+              <li key={conflict}>{conflict}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800">
