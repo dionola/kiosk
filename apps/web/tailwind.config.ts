@@ -9,6 +9,7 @@ const config: Config = {
     "../../packages/pos/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/board/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/admin/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/status/src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {

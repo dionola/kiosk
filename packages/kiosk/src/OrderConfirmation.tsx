@@ -28,9 +28,17 @@ export function OrderConfirmation({
           Watch the board for “Preparing” and “Ready to serve”.
         </p>
       </div>
-      <Button size="lg" onClick={onNewOrder}>
-        Start another order
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <a
+          href={`/status?order=${created.order.orderId}&token=${encodeURIComponent(created.token)}`}
+          className="inline-flex min-h-14 items-center rounded-xl border border-neutral-300 bg-white px-6 text-base font-bold text-neutral-900 hover:bg-neutral-50"
+        >
+          Track this order
+        </a>
+        <Button size="lg" onClick={onNewOrder}>
+          Start another order
+        </Button>
+      </div>
     </div>
   );
 }
