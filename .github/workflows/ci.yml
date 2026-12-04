@@ -82,6 +82,27 @@ jobs:
       - run: pnpm --filter conventional coverage
       - run: pnpm --filter conventional build
 
+  evals:
+    name: Evals (text, deterministic)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-extras
+      - run: uv run python ../evals/run_text_evals.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: text-eval-results
+          path: evals/results/latest.json
+
   infra:
     name: Infra (types, tests, synth)
     runs-on: ubuntu-latest

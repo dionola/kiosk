@@ -222,6 +222,23 @@ export interface ItemTotal {
   total: number;
 }
 
+export interface AgentChatInput {
+  sessionId: string;
+  message: string;
+  confirm?: boolean;
+  orderId?: string | null;
+}
+
+export interface AgentReply {
+  message: string;
+  cart: CartView;
+  mutations: string[];
+  clarification: MenuItem[];
+  needsConfirmation: boolean;
+  order: OrderView | null;
+  orderToken: string | null;
+}
+
 export interface DailyReport {
   businessDate: string;
   orderCount: number;

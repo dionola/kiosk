@@ -20,7 +20,7 @@ interface CartRow {
   expiresAt: Date;
 }
 
-interface LoadedLine extends ChoiceLine {
+export interface LoadedLine extends ChoiceLine {
   id: string;
 }
 
@@ -95,6 +95,11 @@ export async function createSession(): Promise<CartView> {
     .values({ id: newId("sess"), branchId: BRANCH_ID, version: 1, createdAt: now, expiresAt })
     .returning();
   return view(cart, menu);
+}
+
+export async function cartChoices(cartId: string): Promise<LoadedLine[]> {
+  await getCartRow(cartId);
+  return loadLines(cartId);
 }
 
 export async function getCart(cartId: string): Promise<CartView> {

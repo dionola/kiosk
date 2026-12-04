@@ -28,13 +28,15 @@
 - [ ] Thermal ESC/POS bridge
 
 ### Phase 4 — agent + evals
-- [ ] Strands agent on AgentCore Runtime
-- [ ] AgentCore Gateway + 8 MCP tools
+- [x] Local deterministic agent runtime (Taglish planner + cart tools)
+- [x] Chat UI at `/chat` on both tracks, cart sync, confirm-before-checkout
+- [x] Taglish numbers/notes, aliases, clarification, off-menu suggestions
+- [x] Text eval dataset (60 cases) + runner + committed results
+- [x] CI eval gate on the deterministic runner
+- [ ] Strands agent on AgentCore Runtime (blocked: AWS credentials)
+- [ ] AgentCore Gateway/MCP wrapper around the tool contract
 - [ ] AgentCore Memory for session context
-- [ ] Chat UI on kiosk/phone
-- [ ] Taglish preprocessing, aliases, clarification
-- [ ] Text eval dataset + runner + v1 baseline
-- [ ] CI eval gates + results history
+- [ ] Option/modifier selection in the agent + v1 OpenAI baseline
 
 ### Phase 5 — voice + evals
 - [ ] `TtsProvider`; Polly (English) + Google `fil-PH`

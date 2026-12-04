@@ -14,6 +14,7 @@ from kiosk.adapters.dynamodb.table import get_table
 from kiosk.adapters.events_bus import InMemoryEventPublisher
 from kiosk.adapters.tokens import OrderTokenCodec
 from kiosk.config import get_settings
+from kiosk.domain.agent.service import AgentService
 from kiosk.domain.cart.service import CartService
 from kiosk.domain.errors import NotFoundError
 from kiosk.domain.menu.catalog import Catalog
@@ -94,3 +95,11 @@ def get_actor(
 ) -> Actor:
     """Phase 1 placeholder. Phase 2 replaces this with Cognito claims."""
     return Actor(id=x_actor_id, role=x_actor_role)
+
+
+def get_agent_service(
+    catalog: Annotated[Catalog, Depends(get_catalog)],
+    carts: Annotated[CartService, Depends(get_cart_service)],
+    orders: Annotated[OrderService, Depends(get_order_service)],
+) -> AgentService:
+    return AgentService(carts, orders, catalog)

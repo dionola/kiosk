@@ -13,6 +13,9 @@ importers:
       '@kiosk/admin':
         specifier: workspace:*
         version: link:../../packages/admin
+      '@kiosk/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
       '@kiosk/board':
         specifier: workspace:*
         version: link:../../packages/board
@@ -125,6 +128,9 @@ importers:
       '@kiosk/admin':
         specifier: workspace:*
         version: link:../../packages/admin
+      '@kiosk/agent':
+        specifier: workspace:*
+        version: link:../../packages/agent
       '@kiosk/board':
         specifier: workspace:*
         version: link:../../packages/board
@@ -243,6 +249,31 @@ importers:
         version: 4.0.15(@types/node@22.20.7)(jiti@2.6.1)(jsdom@26.1.0)(tsx@4.23.15)(yaml@2.8.3)
 
   packages/admin:
+    dependencies:
+      '@kiosk/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@kiosk/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@types/react':
+        specifier: 19.2.0
+        version: 19.2.0
+      '@types/react-dom':
+        specifier: 19.2.0
+        version: 19.2.0(@types/react@19.2.0)
+      react:
+        specifier: 19.2.0
+        version: 19.2.0
+      react-dom:
+        specifier: 19.2.0
+        version: 19.2.0(react@19.2.0)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
+  packages/agent:
     dependencies:
       '@kiosk/contracts':
         specifier: workspace:*

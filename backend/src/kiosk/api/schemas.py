@@ -9,6 +9,7 @@ from pydantic import Field
 from kiosk.domain.base import CamelModel
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.discounts import DiscountGrant
+from kiosk.domain.menu.models import MenuItem
 from kiosk.domain.notifications import Notification, mask_phone
 from kiosk.domain.orders.models import (
     Order,
@@ -176,3 +177,20 @@ class BoardOrderView(CamelModel):
     order_number_display: str
     status: str
     updated_at: datetime
+
+
+class AgentChatRequest(CamelModel):
+    session_id: str
+    message: str = Field(min_length=1, max_length=500)
+    confirm: bool = False
+    order_id: str | None = None
+
+
+class AgentReply(CamelModel):
+    message: str
+    cart: CartView
+    mutations: list[str] = Field(default_factory=list)
+    clarification: list[MenuItem] = Field(default_factory=list)
+    needs_confirmation: bool = False
+    order: OrderView | None = None
+    order_token: str | None = None

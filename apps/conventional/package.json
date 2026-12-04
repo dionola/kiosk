@@ -31,7 +31,8 @@
     "react-dom": "19.2.0",
     "zod": "4.6.7",
     "@kiosk/realtime": "workspace:*",
-    "@kiosk/reports": "workspace:*"
+    "@kiosk/reports": "workspace:*",
+    "@kiosk/agent": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.5",

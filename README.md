@@ -87,3 +87,25 @@ is being split; the domain package is fully gated. Track the tightening in the p
 - The **US$1/month** budget is an idle cap. Development is local; AWS is deployed only in measured demo
   windows until the cap is raised.
 - Jollibee branding is kept at the owner's request. See the audit's trademark-risk note.
+
+## Text agent and evals
+
+Both tracks expose a chat surface at `/chat`. The local runtime is deterministic: a Taglish-aware
+planner turns an utterance into cart tool calls (`search`, `add`, `remove`, `view`, `checkout`,
+`status`) against the same server-owned cart, then asks for confirmation before checkout.
+
+```bash
+cd backend && uv run python ../evals/run_text_evals.py
+```
+
+The runner uses 60 cases in `evals/text/cases.jsonl` and writes `evals/results/latest.json`.
+Current local baseline:
+
+| Metric | Result |
+|---|---|
+| Cart exact match | 100% |
+| Clarification recall | 100% |
+| Clarification precision | 100% |
+| Task success | 96.7% (the two intentional off-menu cases count as failures) |
+
+AgentCore/Bedrock production wiring and the v1 live-model baseline are blocked on AWS credentials.

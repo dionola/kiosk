@@ -25,6 +25,12 @@ export default function HomePage() {
           Open the kiosk
         </Link>
         <Link
+          href="/chat"
+          className="inline-flex min-h-14 items-center rounded-xl border border-neutral-300 bg-white px-6 text-base font-bold hover:bg-neutral-50"
+        >
+          Talk to the assistant
+        </Link>
+        <Link
           href="/api/menu"
           className="inline-flex min-h-14 items-center rounded-xl border border-neutral-300 bg-white px-6 text-base font-bold hover:bg-neutral-50"
         >
