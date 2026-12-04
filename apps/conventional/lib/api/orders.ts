@@ -1,5 +1,5 @@
 /* eslint-disable complexity, max-params, max-lines-per-function -- first slice; tighten in phase 3 */
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type {
   CreateOrderInput,
   OrderEvent,
@@ -218,6 +218,20 @@ export async function createOrder(
     }
     throw error;
   }
+}
+
+export async function listOrders(statuses: OrderView["status"][]): Promise<OrderView[]> {
+  const rows = await db
+    .select()
+    .from(orders)
+    .where(inArray(orders.status, statuses))
+    .orderBy(desc(orders.createdAt));
+  if (rows.length === 0) return [];
+  const lines = await db
+    .select()
+    .from(orderLines)
+    .where(inArray(orderLines.orderId, rows.map((row) => row.id)));
+  return rows.map((row) => view(row, lines.filter((line) => line.orderId === row.id)));
 }
 
 export async function getOrder(orderId: string, token: string): Promise<OrderView> {

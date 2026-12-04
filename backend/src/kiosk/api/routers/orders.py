@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from kiosk.api.deps import get_actor, get_order_service
 from kiosk.api.schemas import (
@@ -13,6 +13,7 @@ from kiosk.api.schemas import (
     TransitionResponse,
 )
 from kiosk.domain.orders.commands import CreateOrder
+from kiosk.domain.orders.models import OrderStatus
 from kiosk.domain.orders.service import OrderService
 from kiosk.domain.orders.state_machine import Actor
 
@@ -47,6 +48,21 @@ def create_order(
         token=token,
         token_expires_at=expires_at,
     )
+
+
+@router.get("", response_model=list[OrderView])
+def list_orders(
+    service: OrderServiceDep,
+    _actor: ActorDep,
+    statuses: Annotated[str | None, Query()] = None,
+) -> list[OrderView]:
+    """Staff queue. The actor header is a phase-1 auth placeholder."""
+    requested = statuses.split(",") if statuses else ["placed", "preparing", "ready"]
+    try:
+        parsed = [OrderStatus(value) for value in requested]
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="Unknown order status") from error
+    return [OrderView.from_order(order) for order in service.list_by_statuses(parsed)]
 
 
 @router.get("/{order_id}", response_model=OrderView)

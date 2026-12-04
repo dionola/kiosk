@@ -8,7 +8,7 @@ const nextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: root,
   serverExternalPackages: ["@electric-sql/pglite"],
-  transpilePackages: ["@kiosk/ui", "@kiosk/contracts", "@kiosk/kiosk"],
+  transpilePackages: ["@kiosk/ui", "@kiosk/contracts", "@kiosk/kiosk", "@kiosk/pos"],
   images: {
     unoptimized: true,
   },

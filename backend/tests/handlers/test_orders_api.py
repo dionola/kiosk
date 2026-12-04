@@ -57,6 +57,24 @@ def test_order_idempotency_and_conflicts(client: TestClient) -> None:
     assert conflict.json()["error"]["code"] == "CONFLICT"
 
 
+def test_staff_order_list(client: TestClient) -> None:
+    created = _order(client, "list-key")
+    response = client.get(
+        "/v1/orders",
+        params={"statuses": "placed,preparing,ready"},
+        headers={"X-Actor-Role": "cashier"},
+    )
+    assert response.status_code == 200
+    assert [order["orderId"] for order in response.json()] == [created["order"]["orderId"]]
+    invalid = client.get(
+        "/v1/orders",
+        params={"statuses": "nonsense"},
+        headers={"X-Actor-Role": "cashier"},
+    )
+    assert invalid.status_code == 422
+    assert client.get("/v1/orders").status_code == 422
+
+
 def test_order_validation_and_token_rejection(client: TestClient) -> None:
     created = _order(client)
     order_id = created["order"]["orderId"]

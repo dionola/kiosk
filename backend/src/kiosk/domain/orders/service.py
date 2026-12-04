@@ -177,6 +177,12 @@ class OrderService:
     def list_by_status(self, status: OrderStatus, limit: int = 50) -> list[Order]:
         return self._orders.list_by_status(status.value, limit)
 
+    def list_by_statuses(self, statuses: list[OrderStatus], limit: int = 50) -> list[Order]:
+        found: list[Order] = []
+        for status in statuses:
+            found.extend(self._orders.list_by_status(status.value, limit))
+        return sorted(found, key=lambda order: order.created_at)
+
     def get_by_number(self, order_number: int) -> Order | None:
         day = business_date(self._now(), self._timezone)
         return self._orders.find_by_number(day, order_number)
