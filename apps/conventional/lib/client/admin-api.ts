@@ -1,5 +1,11 @@
 /* eslint-disable complexity -- thin fetch adapter */
-import type { Menu, MenuItemPatch, MenuItemUpdateResult } from "@kiosk/contracts";
+import type {
+  Menu,
+  MenuItem,
+  MenuItemCreateInput,
+  MenuItemPatch,
+  MenuItemUpdateResult,
+} from "@kiosk/contracts";
 import type { AdminApi } from "@kiosk/admin";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -24,5 +30,16 @@ export const adminApi: AdminApi = {
       method: "PATCH",
       headers: { "X-Actor-Role": "manager" },
       body: JSON.stringify(patch),
+    }),
+  createItem: (input: MenuItemCreateInput) =>
+    request<MenuItem>(`/api/menu/items`, {
+      method: "POST",
+      headers: { "X-Actor-Role": "manager" },
+      body: JSON.stringify(input),
+    }),
+  archiveItem: (itemId: string) =>
+    request<MenuItemUpdateResult>(`/api/menu/items/${itemId}`, {
+      method: "DELETE",
+      headers: { "X-Actor-Role": "manager" },
     }),
 };

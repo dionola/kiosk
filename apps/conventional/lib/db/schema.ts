@@ -37,6 +37,7 @@ export const menuItems = pgTable(
     price: integer("price").notNull(),
     image: text("image"),
     available: boolean("available").notNull().default(true),
+    archived: boolean("archived").notNull().default(false),
     sequence: integer("sequence").notNull().default(0),
     station: text("station").notNull().default("counter"),
     discountEligible: boolean("discount_eligible").notNull().default(true),

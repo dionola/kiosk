@@ -41,6 +41,7 @@ class MenuItem(CamelModel):
     price: int
     image: str | None = None
     available: bool = True
+    archived: bool = False
     sequence: int = 0
     option_group_ids: list[str] = Field(default_factory=list)
     aliases: list[str] = Field(default_factory=list)

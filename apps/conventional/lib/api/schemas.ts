@@ -58,6 +58,17 @@ export const menuItemPatchSchema = z.object({
   price: z.number().int().min(0).optional(),
   image: z.string().max(500).nullable().optional(),
   available: z.boolean().optional(),
+  archived: z.boolean().optional(),
+});
+
+export const menuItemCreateSchema = z.object({
+  categoryId: z.string().min(1).max(80),
+  name: z.string().min(1).max(160),
+  price: z.number().int().min(0),
+  description: z.string().max(600).nullable().optional(),
+  image: z.string().max(500).nullable().optional(),
+  available: z.boolean().optional(),
+  sequence: z.number().int().min(0).optional(),
 });
 
 export const discountRequestSchema = z.object({

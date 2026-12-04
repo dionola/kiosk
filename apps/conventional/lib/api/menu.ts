@@ -1,6 +1,13 @@
-import type { Menu, MenuItem, MenuItemPatch, MenuItemUpdateResult, OptionGroup } from "@kiosk/contracts";
-
-import { eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import type {
+  Menu,
+  MenuItem,
+  MenuItemCreateInput,
+  MenuItemPatch,
+  MenuItemUpdateResult,
+  OptionGroup,
+} from "@kiosk/contracts";
 
 import { db } from "../db";
 import {
@@ -11,7 +18,7 @@ import {
   optionGroups,
   options,
 } from "../db/schema";
-import { NotFoundError } from "../domain/errors";
+import { NotFoundError, ValidationError } from "../domain/errors";
 
 export async function updateMenuItem(
   itemId: string,
@@ -28,9 +35,69 @@ export async function updateMenuItem(
       price: menuItems.price,
       image: menuItems.image,
       available: menuItems.available,
+      archived: menuItems.archived,
     });
   if (!updated) throw new NotFoundError("Menu item not found");
   return updated;
+}
+
+async function nextSequence(categoryId: string): Promise<number> {
+  const [row] = await db
+    .select({ sequence: sql<number>`coalesce(max(${menuItems.sequence}), 0) + 1` })
+    .from(menuItems)
+    .where(eq(menuItems.categoryId, categoryId));
+  return row?.sequence ?? 1;
+}
+
+async function requireCategory(categoryId: string): Promise<void> {
+  const [category] = await db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(eq(categories.id, categoryId))
+    .limit(1);
+  if (!category) throw new NotFoundError("Category not found");
+}
+
+function toMenuItem(row: typeof menuItems.$inferSelect): MenuItem {
+  return {
+    id: row.id,
+    categoryId: row.categoryId,
+    name: row.name,
+    description: row.description,
+    price: row.price,
+    image: row.image,
+    available: row.available,
+    sequence: row.sequence,
+    optionGroupIds: [],
+    aliases: row.aliases,
+    station: row.station,
+    discountEligible: row.discountEligible,
+  };
+}
+
+function createValues(input: MenuItemCreateInput, sequence: number) {
+  return {
+    id: `item_${randomUUID().replaceAll("-", "")}`,
+    categoryId: input.categoryId,
+    name: input.name,
+    price: input.price,
+    description: input.description ?? null,
+    image: input.image ?? null,
+    available: input.available ?? true,
+    sequence,
+  };
+}
+
+export async function createMenuItem(input: MenuItemCreateInput): Promise<MenuItem> {
+  await requireCategory(input.categoryId);
+  const sequence = input.sequence ?? (await nextSequence(input.categoryId));
+  const [created] = await db.insert(menuItems).values(createValues(input, sequence)).returning();
+  if (!created) throw new ValidationError("Could not create the item");
+  return toMenuItem(created);
+}
+
+export async function archiveMenuItem(itemId: string): Promise<MenuItemUpdateResult> {
+  return updateMenuItem(itemId, { archived: true, available: false });
 }
 
 export async function loadMenu(): Promise<Menu> {
@@ -38,7 +105,11 @@ export async function loadMenu(): Promise<Menu> {
   if (!meta) throw new NotFoundError("Menu is not published");
   const [categoryRows, itemRows, groupRows, optionRows, linkRows] = await Promise.all([
     db.select().from(categories).orderBy(categories.sequence),
-    db.select().from(menuItems).orderBy(menuItems.sequence),
+    db
+      .select()
+      .from(menuItems)
+      .where(eq(menuItems.archived, false))
+      .orderBy(menuItems.sequence),
     db.select().from(optionGroups),
     db.select().from(options),
     db.select().from(itemOptionGroups).orderBy(itemOptionGroups.sequence),

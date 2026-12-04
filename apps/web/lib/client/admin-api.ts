@@ -1,5 +1,10 @@
 /* eslint-disable complexity -- thin fetch adapter */
-import type { Menu, MenuItemUpdateResult } from "@kiosk/contracts";
+import type {
+  Menu,
+  MenuItem,
+  MenuItemCreateInput,
+  MenuItemUpdateResult,
+} from "@kiosk/contracts";
 import type { AdminApi } from "@kiosk/admin";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -26,5 +31,16 @@ export const adminApi: AdminApi = {
       method: "PATCH",
       headers: { "X-Actor-Role": "manager" },
       body: JSON.stringify(patch),
+    }),
+  createItem: (input: MenuItemCreateInput) =>
+    request<MenuItem>(`/v1/menu/items`, {
+      method: "POST",
+      headers: { "X-Actor-Role": "manager" },
+      body: JSON.stringify(input),
+    }),
+  archiveItem: (itemId: string) =>
+    request<MenuItemUpdateResult>(`/v1/menu/items/${itemId}`, {
+      method: "DELETE",
+      headers: { "X-Actor-Role": "manager" },
     }),
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Menu, MenuItem, MenuItemPatch } from "@kiosk/contracts";
+import type { Menu, MenuItem, MenuItemCreateInput } from "@kiosk/contracts";
 import { Button, cn, formatMoney } from "@kiosk/ui";
 
 import type { AdminApi } from "./api";
@@ -13,6 +13,7 @@ export function AdminApp({ api }: { api: AdminApi }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<MenuItem | null>(null);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     api
@@ -27,21 +28,24 @@ export function AdminApp({ api }: { api: AdminApi }) {
     return menu.items.filter((item) => !term || item.name.toLowerCase().includes(term));
   }, [menu, search]);
 
+  const replaceItem = (updated: MenuItem) => {
+    setMenu((current) =>
+      current
+        ? {
+            ...current,
+            items: current.items.map((item) => (item.id === updated.id ? updated : item)),
+          }
+        : current,
+    );
+  };
+
   const toggle = async (itemId: string, available: boolean) => {
+    const existing = menu?.items.find((item) => item.id === itemId);
     setBusyId(itemId);
     setError(null);
     try {
       const updated = await api.setAvailability(itemId, available);
-      setMenu((current) =>
-        current
-          ? {
-              ...current,
-              items: current.items.map((item) =>
-                item.id === updated.id ? { ...item, ...updated } : item,
-              ),
-            }
-          : current,
-      );
+      if (existing) replaceItem({ ...existing, ...updated });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not update the item");
     } finally {
@@ -49,25 +53,46 @@ export function AdminApp({ api }: { api: AdminApi }) {
     }
   };
 
-  const saveItem = async (patch: MenuItemPatch) => {
-    if (!editing) return;
-    setBusyId(editing.id);
+  const saveItem = async (input: MenuItemCreateInput) => {
+    const current = editing;
+    setBusyId(current?.id ?? "new");
     setError(null);
     try {
-      const updated = await api.updateItem(editing.id, patch);
-      setMenu((current) =>
-        current
-          ? {
-              ...current,
-              items: current.items.map((item) =>
-                item.id === updated.id ? { ...item, ...updated } : item,
-              ),
-            }
-          : current,
-      );
+      if (current) {
+        const updated = await api.updateItem(current.id, {
+          name: input.name,
+          price: input.price,
+          description: input.description,
+          image: input.image,
+          available: input.available,
+        });
+        replaceItem({ ...current, ...updated });
+      } else {
+        const created = await api.createItem(input);
+        setMenu((state) => (state ? { ...state, items: [...state.items, created] } : state));
+      }
       setEditing(null);
+      setCreating(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save the item");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const archive = async (item: MenuItem) => {
+    if (!window.confirm(`Archive ${item.name}? It will disappear from the menu.`)) return;
+    setBusyId(item.id);
+    setError(null);
+    try {
+      await api.archiveItem(item.id);
+      setMenu((current) =>
+        current
+          ? { ...current, items: current.items.filter((candidate) => candidate.id !== item.id) }
+          : current,
+      );
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not archive the item");
     } finally {
       setBusyId(null);
     }
@@ -106,8 +131,9 @@ export function AdminApp({ api }: { api: AdminApi }) {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search items…"
-            className="min-h-11 w-full rounded-xl border border-neutral-300 px-3 sm:w-72"
+            className="min-h-11 w-full rounded-xl border border-neutral-300 px-3 sm:w-56"
           />
+          <Button onClick={() => setCreating(true)}>Add item</Button>
         </div>
       </header>
 
@@ -142,6 +168,15 @@ export function AdminApp({ api }: { api: AdminApi }) {
                     </Button>
                     <Button
                       size="md"
+                      variant="ghost"
+                      disabled={busyId === item.id}
+                      onClick={() => void archive(item)}
+                      className="text-red-700 hover:bg-red-50"
+                    >
+                      Archive
+                    </Button>
+                    <Button
+                      size="md"
                       variant={item.available ? "secondary" : "danger"}
                       disabled={busyId === item.id}
                       onClick={() => void toggle(item.id, !item.available)}
@@ -159,12 +194,16 @@ export function AdminApp({ api }: { api: AdminApi }) {
           <p className="p-8 text-center text-neutral-500">No items match “{search}”.</p>
         )}
       </div>
-      {editing && (
+      {(creating || editing) && (
         <EditItemModal
-          item={editing}
-          busy={busyId === editing.id}
-          onClose={() => setEditing(null)}
-          onSubmit={(patch) => void saveItem(patch)}
+          item={creating ? null : editing}
+          categories={menu.categories}
+          busy={busyId !== null}
+          onClose={() => {
+            setEditing(null);
+            setCreating(false);
+          }}
+          onSubmit={(input) => void saveItem(input)}
         />
       )}
     </main>

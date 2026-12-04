@@ -157,6 +157,17 @@ class MenuItemUpdate(CamelModel):
     price: int | None = Field(default=None, ge=0)
     image: str | None = None
     available: bool | None = None
+    archived: bool | None = None
+
+
+class MenuItemCreate(CamelModel):
+    category_id: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=160)
+    price: int = Field(ge=0)
+    description: str | None = Field(default=None, max_length=600)
+    image: str | None = Field(default=None, max_length=500)
+    available: bool = True
+    sequence: int | None = Field(default=None, ge=0)
 
 
 class BoardOrderView(CamelModel):

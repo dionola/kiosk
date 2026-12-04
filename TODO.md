@@ -19,7 +19,7 @@
 
 ### Phase 3 — admin + reports
 - [x] Admin: edit menu items (name, price, description, image, availability)
-- [ ] Admin: create items and delete/archive
+- [x] Admin: create items and archive (soft delete)
 - [ ] Admin: option groups, modifiers, combos, availability schedules
 - [ ] Admin: staff management, discounts, audit log viewer
 - [ ] Shifts: open/close, cash count, variance

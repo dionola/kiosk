@@ -7,6 +7,7 @@ from typing import Any
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
+from kiosk.adapters.ids import new_id
 from kiosk.domain.menu.catalog import Catalog
 from kiosk.domain.menu.errors import MenuNotFoundError
 from kiosk.domain.menu.models import Category, Menu, MenuItem, OptionGroup
@@ -109,7 +110,11 @@ class MenuRepository:
             OptionGroup.model_validate(row) for row in rows if row["entity"] == MENU_OPTION_GROUP
         ]
         items = sorted(
-            (MenuItem.model_validate(row) for row in rows if row["entity"] == MENU_ITEM),
+            (
+                MenuItem.model_validate(row)
+                for row in rows
+                if row["entity"] == MENU_ITEM and not row.get("archived", False)
+            ),
             key=lambda item: (item.sequence, item.name),
         )
         return Menu(
@@ -122,7 +127,7 @@ class MenuRepository:
 
     def update_item(self, item_id: str, fields: dict[str, object]) -> MenuItem:
         """Update selected menu fields without republishing the whole menu."""
-        allowed = {"name", "description", "price", "image", "available"}
+        allowed = {"name", "description", "price", "image", "available", "archived"}
         updates = {key: value for key, value in fields.items() if key in allowed}
         if not updates:
             raise ValueError("no fields to update")
@@ -145,6 +150,42 @@ class MenuRepository:
                 raise MenuNotFoundError(f"menu item {item_id} not found") from error
             raise
         return MenuItem.model_validate(response["Attributes"])
+
+    def create_item(self, fields: dict[str, Any]) -> MenuItem:
+        """Create one item in a category and persist it."""
+        menu = self.get_menu()
+        if not any(category.id == fields["category_id"] for category in menu.categories):
+            raise MenuNotFoundError(f"category {fields['category_id']} not found")
+        sequence = fields.get("sequence")
+        if sequence is None:
+            sequence = 1 + max(
+                (item.sequence for item in menu.items if item.category_id == fields["category_id"]),
+                default=0,
+            )
+        item = MenuItem(
+            id=new_id("item"),
+            category_id=str(fields["category_id"]),
+            name=str(fields["name"]),
+            description=fields.get("description"),
+            price=int(fields["price"]),
+            image=fields.get("image"),
+            available=bool(fields.get("available", True)),
+            sequence=int(sequence),
+        )
+        self._table.put_item(
+            Item=_with_keys(
+                self._pk,
+                f"MENU#ITEM#{item.id}",
+                MENU_ITEM,
+                self._branch_id,
+                item.model_dump(by_alias=True, exclude_none=True),
+            )
+        )
+        return item
+
+    def archive_item(self, item_id: str) -> MenuItem:
+        """Hide an item from the menu without erasing its history."""
+        return self.update_item(item_id, {"archived": True, "available": False})
 
     def get_catalog(self) -> Catalog:
         """Return the enriched catalog used by search and the agent."""

@@ -1,26 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import type { MenuItem, MenuItemPatch } from "@kiosk/contracts";
+import type { Category, MenuItem, MenuItemCreateInput } from "@kiosk/contracts";
 import { Button } from "@kiosk/ui";
 
 export function EditItemModal({
   item,
+  categories,
   busy,
   onClose,
   onSubmit,
 }: {
-  item: MenuItem;
+  item: MenuItem | null;
+  categories: Category[];
   busy: boolean;
   onClose: () => void;
-  onSubmit: (patch: MenuItemPatch) => void;
+  onSubmit: (input: MenuItemCreateInput) => void;
 }) {
-  const [name, setName] = useState(item.name);
-  const [price, setPrice] = useState((item.price / 100).toFixed(2));
-  const [description, setDescription] = useState(item.description ?? "");
-  const [image, setImage] = useState(item.image ?? "");
-  const [available, setAvailable] = useState(item.available);
-  const valid = name.trim().length > 0 && Number(price) >= 0;
+  const [categoryId, setCategoryId] = useState(item?.categoryId ?? categories[0]?.id ?? "");
+  const [name, setName] = useState(item?.name ?? "");
+  const [price, setPrice] = useState(((item?.price ?? 0) / 100).toFixed(2));
+  const [description, setDescription] = useState(item?.description ?? "");
+  const [image, setImage] = useState(item?.image ?? "");
+  const [available, setAvailable] = useState(item?.available ?? true);
+  const valid = name.trim().length > 0 && Number(price) >= 0 && categoryId.length > 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -28,12 +31,27 @@ export function EditItemModal({
         <header className="flex items-start justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-brand-red">Menu item</p>
-            <h2 className="text-2xl font-black">Edit {item.name}</h2>
+            <h2 className="text-2xl font-black">{item ? `Edit ${item.name}` : "New item"}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close edit" className="text-2xl text-neutral-400">
             ×
           </button>
         </header>
+        <label className="block text-xs font-bold uppercase text-neutral-500">
+          Category
+          <select
+            value={categoryId}
+            onChange={(event) => setCategoryId(event.target.value)}
+            disabled={Boolean(item)}
+            className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-3 text-sm font-semibold disabled:bg-neutral-100"
+          >
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block text-xs font-bold uppercase text-neutral-500">
           Name
           <input
@@ -90,6 +108,7 @@ export function EditItemModal({
           disabled={!valid || busy}
           onClick={() =>
             onSubmit({
+              categoryId,
               name: name.trim(),
               price: Math.round(Number(price) * 100),
               description: description.trim() || null,
@@ -98,7 +117,7 @@ export function EditItemModal({
             })
           }
         >
-          {busy ? "Saving…" : "Save item"}
+          {busy ? "Saving…" : item ? "Save item" : "Create item"}
         </Button>
       </div>
     </div>

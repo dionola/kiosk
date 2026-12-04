@@ -47,6 +47,17 @@ export interface MenuItemPatch {
   price?: number;
   image?: string | null;
   available?: boolean;
+  archived?: boolean;
+}
+
+export interface MenuItemCreateInput {
+  categoryId: string;
+  name: string;
+  price: number;
+  description?: string | null;
+  image?: string | null;
+  available?: boolean;
+  sequence?: number;
 }
 
 export interface MenuItemUpdateResult extends MenuItemPatch {

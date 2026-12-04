@@ -69,6 +69,53 @@ def test_manager_can_toggle_availability(client: TestClient) -> None:
     assert missing.status_code == 404
 
 
+def test_manager_can_create_and_archive_item(client: TestClient) -> None:
+    created = client.post(
+        "/v1/menu/items",
+        json={
+            "categoryId": "chickenjoy",
+            "name": "2-pc. Chickenjoy",
+            "price": 13900,
+            "description": "Limited run",
+        },
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert created.status_code == 201, created.text
+    item = created.json()
+    assert item["name"] == "2-pc. Chickenjoy"
+    assert item["available"] is True
+    assert client.get(f"/v1/menu/items/{item['id']}").json()["price"] == 13900
+
+    archived = client.delete(
+        f"/v1/menu/items/{item['id']}",
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert archived.status_code == 200
+    assert archived.json()["archived"] is True
+    menu = client.get("/v1/menu").json()
+    assert all(candidate["id"] != item["id"] for candidate in menu["items"])
+
+
+def test_create_item_validation_and_roles(client: TestClient) -> None:
+    forbidden = client.post(
+        "/v1/menu/items",
+        json={"categoryId": "chickenjoy", "name": "Nope", "price": 100},
+        headers={"X-Actor-Role": "cashier"},
+    )
+    bad_category = client.post(
+        "/v1/menu/items",
+        json={"categoryId": "missing", "name": "Nope", "price": 100},
+        headers={"X-Actor-Role": "manager"},
+    )
+    missing = client.delete(
+        "/v1/menu/items/does-not-exist",
+        headers={"X-Actor-Role": "manager"},
+    )
+    assert forbidden.status_code == 403
+    assert bad_category.status_code == 404
+    assert missing.status_code == 404
+
+
 def test_menu_not_published(table: TableResource) -> None:
     with TestClient(create_app()) as client:
         response = client.get("/v1/menu")
