@@ -8,6 +8,7 @@ from kiosk.adapters.clock import Clock
 from kiosk.adapters.tokens import OrderTokenCodec
 from kiosk.domain.discounts import DiscountGrant
 from kiosk.domain.menu.catalog import Catalog
+from kiosk.domain.notifications import SmsProvider
 from kiosk.domain.orders.models import OrderSource, OrderType
 from kiosk.domain.ports import AuditLog, CartStore, Counter, OrderStore
 
@@ -22,6 +23,8 @@ class CreateOrder:
     table_id: str | None = None
     discount: DiscountGrant | None = None
     pay_later_allowed: bool = False
+    customer_phone: str | None = None
+    sms_consent: bool = False
 
 
 @dataclass(frozen=True)
@@ -40,4 +43,5 @@ class OrderServiceDeps:
     catalog: Catalog
     clock: Clock
     tokens: OrderTokenCodec
+    sms: SmsProvider
     config: OrderServiceConfig

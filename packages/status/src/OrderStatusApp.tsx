@@ -108,6 +108,12 @@ export function OrderStatusApp({
         </p>
       )}
 
+      {order.notifications.length > 0 && (
+        <p className="rounded-2xl bg-green-50 p-4 text-sm font-semibold text-green-900">
+          SMS sent to {order.notifications[0].toMasked}: “{order.notifications[0].message}”
+        </p>
+      )}
+
       <Receipt order={order} />
       <div className="no-print">
         <PrintButton label="Print / save receipt" />

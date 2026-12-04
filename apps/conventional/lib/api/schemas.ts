@@ -31,6 +31,8 @@ export const createOrderSchema = z.object({
   source: z.enum(["kiosk", "phone", "pos", "agent"]).default("kiosk"),
   tableId: z.string().max(40).nullable().optional(),
   discount: discountSchema.nullable().optional(),
+  customerPhone: z.string().max(20).nullable().optional(),
+  smsConsent: z.boolean().optional(),
 });
 
 export const transitionSchema = z.object({

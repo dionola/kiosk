@@ -11,5 +11,5 @@ export default function PhoneOrderPage() {
     const table = new URLSearchParams(window.location.search).get("table");
     if (table) setTableId(table);
   }, []);
-  return <KioskApp api={api} tableId={tableId} />;
+  return <KioskApp api={api} tableId={tableId} collectSms />;
 }

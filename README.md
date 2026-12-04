@@ -18,7 +18,7 @@ The **six surfaces are live in both tracks**:
 
 kiosk / phone → POS → kitchen display → board, plus a manager menu-availability screen.
 
-Payments: counter cash, GCash/Maya, split tender, change, senior/PWD discount, QR Ph demo provider, manager refunds/voids, digital/print receipt.
+Payments: counter cash, GCash/Maya, split tender, change, senior/PWD discount, QR Ph demo provider, manager refunds/voids, digital/print receipt. Phone orders can opt in to one SMS when ready; the fake provider records the message on the order.
 
 Phone ordering is the same kiosk UI at `/order?table=12`. Admin currently toggles availability; full menu
 editing, images and discounts come in phase 3.

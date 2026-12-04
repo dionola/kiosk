@@ -35,6 +35,7 @@ class OrderService:
         self._catalog = deps.catalog
         self._clock = deps.clock
         self._tokens = deps.tokens
+        self._sms = deps.sms
         self._branch_id = deps.config.branch_id
         self._timezone = deps.config.timezone_name
         self._token_ttl_hours = deps.config.token_ttl_hours
@@ -109,6 +110,8 @@ class OrderService:
             pricing=breakdown,
             discount=command.discount,
             pay_later_allowed=command.pay_later_allowed,
+            customer_phone=command.customer_phone,
+            sms_consent=command.sms_consent,
             created_at=now,
             updated_at=now,
             version=1,
@@ -160,6 +163,20 @@ class OrderService:
             return current
         now = self._now()
         updated = updated.model_copy(update={"version": current.version + 1, "updated_at": now})
+        if (
+            updated.status is OrderStatus.READY
+            and current.status is not OrderStatus.READY
+            and updated.sms_consent
+            and updated.customer_phone
+        ):
+            notification = self._sms.send(
+                updated.customer_phone,
+                f"Order #{updated.order_number_display} is ready for pickup at Kubo Kitchen.",
+                now,
+            )
+            updated = updated.model_copy(
+                update={"notifications": [*updated.notifications, notification]}
+            )
         self._orders.save(updated, current.version)
         self._audit.record(
             AuditRecord(

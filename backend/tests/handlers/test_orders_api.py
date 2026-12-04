@@ -147,6 +147,42 @@ def test_qr_payment_simulation(client: TestClient) -> None:
     assert paid.json()["payments"][0]["method"] == "gcash"
 
 
+def test_sms_notification_on_ready(client: TestClient) -> None:
+    session = client.post("/v1/sessions").json()["sessionId"]
+    client.post(
+        f"/v1/sessions/{session}/cart/lines",
+        json={"itemId": "jolly-spaghetti", "quantity": 1},
+    )
+    created = client.post(
+        "/v1/orders",
+        json={
+            "sessionId": session,
+            "orderType": "take-out",
+            "customerPhone": "+639171234567",
+            "smsConsent": True,
+        },
+        headers={"Idempotency-Key": "sms-key"},
+    )
+    order = created.json()["order"]
+    paid = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "pay", "expectedVersion": order["version"]},
+        headers={"X-Actor-Role": "cashier"},
+    ).json()["order"]
+    preparing = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "start_preparing", "expectedVersion": paid["version"]},
+        headers={"X-Actor-Role": "kitchen"},
+    ).json()["order"]
+    ready = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "mark_ready", "expectedVersion": preparing["version"]},
+        headers={"X-Actor-Role": "kitchen"},
+    ).json()["order"]
+    assert ready["notifications"][0]["toMasked"] == "••••4567"
+    assert ready["notifications"][0]["status"] == "sent"
+
+
 def test_order_validation_and_token_rejection(client: TestClient) -> None:
     created = _order(client)
     order_id = created["order"]["orderId"]

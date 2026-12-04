@@ -18,6 +18,7 @@ import { businessDate } from "../domain/business-date";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../domain/errors";
 import { hashPayload, hashValue, newId, orderIdFor } from "../domain/ids";
 import { priceLines, pricePricedLines } from "../domain/pricing";
+import { fakeSms, maskPhone } from "../notifications";
 import { buildPayments } from "../domain/payments";
 import { applyEvent } from "../domain/state-machine";
 import { issueOrderToken, verifyOrderToken } from "../domain/tokens";
@@ -79,6 +80,9 @@ function view(order: OrderRow, lines: OrderLineRow[]): OrderView {
         }
       : null,
     payments: order.payments ?? [],
+    notifications: order.notifications ?? [],
+    customerPhoneMasked: order.customerPhone ? maskPhone(order.customerPhone) : null,
+    smsConsent: order.smsConsent,
     payLaterAllowed: order.payLaterAllowed,
     cancelReason: order.cancelReason,
     createdAt: order.createdAt.toISOString(),
@@ -141,6 +145,8 @@ function orderValues(
     discountCovers: input.discount?.covers ?? null,
     discountDiners: input.discount?.diners ?? null,
     payLaterAllowed: false,
+    customerPhone: input.customerPhone ?? null,
+    smsConsent: input.smsConsent ?? false,
     correlationId,
     requestHash,
     idempotencyKeyHash: hashValue(idempotencyKey),
@@ -404,12 +410,26 @@ export async function transitionOrder(
   const next = applyEvent(state, event, role, reason);
   if (sameState(state, next)) return view(order, lines);
   const now = new Date();
+  const notifications =
+    next.status === "ready" &&
+    state.status !== "ready" &&
+    order.smsConsent &&
+    order.customerPhone
+      ? [
+          ...(order.notifications ?? []),
+          fakeSms(
+            order.customerPhone,
+            `Order #${order.orderNumberDisplay} is ready for pickup at Kubo Kitchen.`,
+          ),
+        ]
+      : (order.notifications ?? []);
   const updated = await db
     .update(orders)
     .set({
       status: next.status,
       paymentStatus: next.paymentStatus,
       cancelReason: next.cancelReason,
+      notifications,
       version: order.version + 1,
       updatedAt: now,
     })

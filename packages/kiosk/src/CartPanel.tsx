@@ -12,6 +12,7 @@ export function CartPanel({
   onRemove,
   onClear,
   onCheckout,
+  sms,
 }: {
   cart: CartView;
   orderType: OrderType;
@@ -21,6 +22,12 @@ export function CartPanel({
   onRemove: (lineId: string) => void;
   onClear: () => void;
   onCheckout: () => void;
+  sms?: {
+    phone: string;
+    consent: boolean;
+    onPhone: (value: string) => void;
+    onConsent: (value: boolean) => void;
+  };
 }) {
   const lines = cart.pricing.lines;
   return (
@@ -71,6 +78,31 @@ export function CartPanel({
         ))}
       </div>
       <div className="space-y-4 border-t border-neutral-200 p-5">
+        {sms && (
+          <div className="space-y-2 rounded-2xl bg-neutral-50 p-3">
+            <p className="text-xs font-bold uppercase tracking-wide text-neutral-500">
+              SMS updates (optional)
+            </p>
+            <input
+              aria-label="Mobile number for SMS updates"
+              value={sms.phone}
+              onChange={(event) => sms.onPhone(event.target.value)}
+              placeholder="+63 917 123 4567"
+              inputMode="tel"
+              maxLength={20}
+              className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm"
+            />
+            <label className="flex items-start gap-2 text-xs text-neutral-600">
+              <input
+                type="checkbox"
+                checked={sms.consent}
+                onChange={(event) => sms.onConsent(event.target.checked)}
+                className="mt-0.5 h-4 w-4"
+              />
+              I agree to receive one SMS when this order is ready.
+            </label>
+          </div>
+        )}
         <label className="block space-y-1">
           <span className="text-xs font-bold uppercase tracking-wide text-neutral-500">Order type</span>
           <select

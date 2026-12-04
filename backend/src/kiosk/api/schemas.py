@@ -9,6 +9,7 @@ from pydantic import Field
 from kiosk.domain.base import CamelModel
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.discounts import DiscountGrant
+from kiosk.domain.notifications import Notification, mask_phone
 from kiosk.domain.orders.models import (
     Order,
     OrderEvent,
@@ -64,6 +65,8 @@ class OrderCreateRequest(CamelModel):
     source: OrderSource = OrderSource.KIOSK
     table_id: str | None = Field(default=None, max_length=40)
     discount: DiscountGrant | None = None
+    customer_phone: str | None = Field(default=None, max_length=20)
+    sms_consent: bool = False
 
 
 class OrderView(CamelModel):
@@ -80,6 +83,9 @@ class OrderView(CamelModel):
     pricing: PriceBreakdown
     discount: DiscountGrant | None
     payments: list[Payment]
+    notifications: list[Notification]
+    customer_phone_masked: str | None
+    sms_consent: bool
     pay_later_allowed: bool
     cancel_reason: str | None
     created_at: datetime
@@ -102,6 +108,11 @@ class OrderView(CamelModel):
             pricing=order.pricing,
             discount=order.discount,
             payments=order.payments,
+            notifications=order.notifications,
+            customer_phone_masked=(
+                mask_phone(order.customer_phone) if order.customer_phone else None
+            ),
+            sms_consent=order.sms_consent,
             pay_later_allowed=order.pay_later_allowed,
             cancel_reason=order.cancel_reason,
             created_at=order.created_at,

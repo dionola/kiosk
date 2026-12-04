@@ -15,6 +15,13 @@
       "when": 1796417154067,
       "tag": "0001_nappy_random",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796418344163,
+      "tag": "0002_thick_white_queen",
+      "breakpoints": true
     }
   ]
 }

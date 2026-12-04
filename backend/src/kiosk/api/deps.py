@@ -17,6 +17,7 @@ from kiosk.domain.cart.service import CartService
 from kiosk.domain.errors import NotFoundError
 from kiosk.domain.menu.catalog import Catalog
 from kiosk.domain.menu.errors import MenuNotFoundError
+from kiosk.domain.notifications import FakeSmsProvider
 from kiosk.domain.orders.commands import OrderServiceConfig, OrderServiceDeps
 from kiosk.domain.orders.service import OrderService
 from kiosk.domain.orders.state_machine import Actor, Role
@@ -75,6 +76,7 @@ def get_order_service(
             catalog=catalog,
             clock=clock,
             tokens=tokens,
+            sms=FakeSmsProvider(),
             config=OrderServiceConfig(
                 branch_id=branch,
                 timezone_name=settings.business_timezone,

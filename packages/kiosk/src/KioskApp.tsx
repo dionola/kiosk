@@ -10,7 +10,15 @@ import { ItemCustomizer, type CustomizerResult } from "./ItemCustomizer";
 import { MenuGrid } from "./MenuGrid";
 import { OrderConfirmation } from "./OrderConfirmation";
 
-export function KioskApp({ api, tableId }: { api: KioskApi; tableId?: string }) {
+export function KioskApp({
+  api,
+  tableId,
+  collectSms = false,
+}: {
+  api: KioskApi;
+  tableId?: string;
+  collectSms?: boolean;
+}) {
   const [menu, setMenu] = useState<Menu | null>(null);
   const [cart, setCart] = useState<CartView | null>(null);
   const [categoryId, setCategoryId] = useState("all");
@@ -19,6 +27,8 @@ export function KioskApp({ api, tableId }: { api: KioskApi; tableId?: string }) 
   const [created, setCreated] = useState<OrderCreatedResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
+  const [smsConsent, setSmsConsent] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +83,15 @@ export function KioskApp({ api, tableId }: { api: KioskApi; tableId?: string }) 
   const checkout = () => {
     if (!cart) return;
     void run(async () => {
-      setCreated(await api.createOrder({ sessionId: cart.sessionId, orderType, tableId: tableId ?? null }));
+      setCreated(
+        await api.createOrder({
+          sessionId: cart.sessionId,
+          orderType,
+          tableId: tableId ?? null,
+          customerPhone: collectSms ? phone.trim() || null : null,
+          smsConsent: collectSms ? smsConsent : false,
+        }),
+      );
     });
   };
 
@@ -147,6 +165,16 @@ export function KioskApp({ api, tableId }: { api: KioskApi; tableId?: string }) 
             onRemove={removeLine}
             onClear={clear}
             onCheckout={checkout}
+            sms={
+              collectSms
+                ? {
+                    phone,
+                    consent: smsConsent,
+                    onPhone: setPhone,
+                    onConsent: setSmsConsent,
+                  }
+                : undefined
+            }
           />
         </div>
       </div>

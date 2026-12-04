@@ -310,3 +310,39 @@ def test_payment_validation_and_role_guards(
             actor=make_actor(Role.CASHIER),
             expected_version=cancelled.version,
         )
+
+
+def test_ready_sends_sms_when_consented(
+    order_service: OrderService,
+    cart_service: CartService,
+    empty_cart_session: object,
+) -> None:
+    cart_service.add_line(empty_cart_session.session_id, "1-pc-chickenjoy", 1)  # type: ignore[attr-defined]
+    order = order_service.create_from_cart(
+        _command(
+            empty_cart_session.session_id,  # type: ignore[attr-defined]
+            customer_phone="+639171234567",
+            sms_consent=True,
+        )
+    )
+    paid = order_service.transition(
+        order_id=order.order_id,
+        event=OrderEvent.PAY,
+        actor=make_actor(Role.CASHIER),
+        expected_version=order.version,
+    )
+    preparing = order_service.transition(
+        order_id=order.order_id,
+        event=OrderEvent.START_PREPARING,
+        actor=make_actor(Role.KITCHEN),
+        expected_version=paid.version,
+    )
+    ready = order_service.transition(
+        order_id=order.order_id,
+        event=OrderEvent.MARK_READY,
+        actor=make_actor(Role.KITCHEN),
+        expected_version=preparing.version,
+    )
+    assert ready.notifications[0].status == "sent"
+    assert ready.notifications[0].to_masked == "••••4567"
+    assert "ready for pickup" in ready.notifications[0].message

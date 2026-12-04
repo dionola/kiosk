@@ -45,6 +45,8 @@ def create_order(
             source=body.source,
             table_id=body.table_id,
             discount=body.discount,
+            customer_phone=body.customer_phone,
+            sms_consent=body.sms_consent,
             idempotency_key=idempotency_key,
             correlation_id=correlation_id,
         )

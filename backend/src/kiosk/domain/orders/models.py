@@ -9,6 +9,7 @@ from pydantic import Field
 
 from kiosk.domain.base import CamelModel
 from kiosk.domain.discounts import DiscountGrant
+from kiosk.domain.notifications import Notification
 from kiosk.domain.payments import Payment
 from kiosk.domain.pricing import PriceBreakdown, PricedLine
 
@@ -67,6 +68,9 @@ class Order(CamelModel):
     pricing: PriceBreakdown
     discount: DiscountGrant | None = None
     payments: list[Payment] = Field(default_factory=list)
+    notifications: list[Notification] = Field(default_factory=list)
+    customer_phone: str | None = None
+    sms_consent: bool = False
     pay_later_allowed: bool = False
     cancel_reason: str | None = None
     created_at: datetime

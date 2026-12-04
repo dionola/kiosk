@@ -131,6 +131,16 @@ export interface QrPayment {
   expiresAt: string;
 }
 
+export interface NotificationView {
+  id: string;
+  channel: "sms";
+  toMasked: string;
+  status: "sent" | "skipped";
+  provider: string;
+  message: string;
+  sentAt: string;
+}
+
 export interface PaymentView {
   id: string;
   method: PaymentMethod;
@@ -155,6 +165,9 @@ export interface OrderView {
   pricing: PriceBreakdown;
   discount: DiscountGrant | null;
   payments: PaymentView[];
+  notifications: NotificationView[];
+  customerPhoneMasked: string | null;
+  smsConsent: boolean;
   payLaterAllowed: boolean;
   cancelReason: string | null;
   createdAt: string;
@@ -202,6 +215,8 @@ export interface CreateOrderInput {
   source?: OrderSource;
   tableId?: string | null;
   discount?: DiscountGrant | null;
+  customerPhone?: string | null;
+  smsConsent?: boolean;
 }
 
 export interface BoardOrder {
