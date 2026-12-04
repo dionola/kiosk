@@ -4,14 +4,9 @@ Prices are integer centavos. The source JSON is the normalised output of the
 unmerged `claude/funny-fermi-lmg5xj` branch; see backend/data/README.md.
 """
 
-from pydantic import BaseModel, ConfigDict, Field
-from pydantic.alias_generators import to_camel
+from pydantic import Field
 
-
-class CamelModel(BaseModel):
-    """Accept snake_case in Python and camelCase on the wire."""
-
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+from kiosk.domain.base import CamelModel
 
 
 class Option(CamelModel):

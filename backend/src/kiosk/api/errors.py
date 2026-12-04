@@ -11,6 +11,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from kiosk.domain.errors import DomainError
+
 logger = logging.getLogger(__name__)
 
 _ERROR_CODES = {
@@ -51,6 +53,13 @@ def install_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=exc.status_code,
             content=error_body(request, code, message),
+        )
+
+    @app.exception_handler(DomainError)
+    async def domain_error(request: Request, exc: DomainError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=error_body(request, exc.code, exc.message, exc.details),
         )
 
     @app.exception_handler(RequestValidationError)

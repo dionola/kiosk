@@ -1,0 +1,123 @@
+"""Order HTTP surface and the phase-1 transition guard."""
+
+from fastapi.testclient import TestClient
+
+
+def _order(client: TestClient, key: str = "order-key-1") -> dict:
+    session = client.post("/v1/sessions").json()
+    session_id = session["sessionId"]
+    added = client.post(
+        f"/v1/sessions/{session_id}/cart/lines",
+        json={"itemId": "1-pc-chickenjoy", "quantity": 1},
+    )
+    assert added.status_code == 200
+    response = client.post(
+        "/v1/orders",
+        json={"sessionId": session_id, "orderType": "dine-in"},
+        headers={"Idempotency-Key": key},
+    )
+    assert response.status_code == 201, response.text
+    created = response.json()
+    created["_sessionId"] = session_id
+    return created
+
+
+def test_create_order_and_read_with_token(client: TestClient) -> None:
+    created = _order(client)
+    order = created["order"]
+    assert order["orderNumberDisplay"] == "001"
+    assert order["status"] == "placed"
+    assert order["paymentStatus"] == "unpaid"
+    token = created["token"]
+    read = client.get(f"/v1/orders/{order['orderId']}", params={"token": token})
+    assert read.status_code == 200
+    assert read.json()["orderId"] == order["orderId"]
+
+
+def test_order_idempotency_and_conflicts(client: TestClient) -> None:
+    created = _order(client)
+    again = client.post(
+        "/v1/orders",
+        json={"sessionId": created["_sessionId"], "orderType": "dine-in"},
+        headers={"Idempotency-Key": "order-key-1"},
+    )
+    assert again.status_code == 201
+    assert again.json()["order"]["orderId"] == created["order"]["orderId"]
+    other_session = client.post("/v1/sessions").json()["sessionId"]
+    client.post(
+        f"/v1/sessions/{other_session}/cart/lines",
+        json={"itemId": "jolly-spaghetti", "quantity": 1},
+    )
+    conflict = client.post(
+        "/v1/orders",
+        json={"sessionId": other_session, "orderType": "dine-in"},
+        headers={"Idempotency-Key": "order-key-1"},
+    )
+    assert conflict.status_code == 409
+    assert conflict.json()["error"]["code"] == "CONFLICT"
+
+
+def test_order_validation_and_token_rejection(client: TestClient) -> None:
+    created = _order(client)
+    order_id = created["order"]["orderId"]
+    assert client.get(f"/v1/orders/{order_id}", params={"token": "bad"}).status_code == 401
+    assert client.get(f"/v1/orders/{order_id}").status_code == 422
+    missing_key = client.post(
+        "/v1/orders",
+        json={"sessionId": "sess", "orderType": "dine-in"},
+    )
+    assert missing_key.status_code == 422
+    empty_session = client.post("/v1/sessions").json()["sessionId"]
+    empty = client.post(
+        "/v1/orders",
+        json={"sessionId": empty_session, "orderType": "take-out"},
+        headers={"Idempotency-Key": "empty-key"},
+    )
+    assert empty.status_code == 422
+    assert empty.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_transition_flow_and_role_guard(client: TestClient) -> None:
+    created = _order(client)
+    order = created["order"]
+    version = order["version"]
+    paid = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "pay", "expectedVersion": version},
+        headers={"X-Actor-Role": "cashier", "X-Actor-Id": "cashier-1"},
+    )
+    assert paid.status_code == 200, paid.text
+    assert paid.json()["order"]["paymentStatus"] == "paid"
+    version = paid.json()["order"]["version"]
+    forbidden = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "mark_ready", "expectedVersion": version},
+        headers={"X-Actor-Role": "cashier", "X-Actor-Id": "cashier-1"},
+    )
+    assert forbidden.status_code == 403
+    assert forbidden.json()["error"]["code"] == "INVALID_TRANSITION"
+    prepared = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "start_preparing", "expectedVersion": version},
+        headers={"X-Actor-Role": "kitchen", "X-Actor-Id": "kitchen-1"},
+    )
+    assert prepared.status_code == 200
+    version = prepared.json()["order"]["version"]
+    ready = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "mark_ready", "expectedVersion": version},
+        headers={"X-Actor-Role": "kitchen", "X-Actor-Id": "kitchen-1"},
+    )
+    assert ready.status_code == 200
+    assert ready.json()["order"]["status"] == "ready"
+    stale = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "mark_served", "expectedVersion": version},
+        headers={"X-Actor-Role": "cashier", "X-Actor-Id": "cashier-1"},
+    )
+    assert stale.status_code == 409
+    missing_actor = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "mark_served", "expectedVersion": ready.json()["order"]["version"]},
+    )
+    assert missing_actor.status_code == 422

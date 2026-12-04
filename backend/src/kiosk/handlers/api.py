@@ -11,7 +11,7 @@ from mangum import Mangum
 from kiosk import __version__
 from kiosk.api.errors import install_error_handlers
 from kiosk.api.middleware import install_request_id
-from kiosk.api.routers import health, menu
+from kiosk.api.routers import cart, health, menu, orders
 from kiosk.config import Settings, get_settings
 
 
@@ -34,6 +34,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(menu.router)
+    app.include_router(cart.router)
+    app.include_router(orders.router)
     return app
 
 

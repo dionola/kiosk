@@ -9,7 +9,8 @@ agent and voice changes.
 - **Architecture:** [`docs/architecture.md`](./docs/architecture.md)
 - **Learn notes:** [`docs/learn/`](./docs/learn/README.md)
 - **v1 baseline:** tag `v1-openai` (`01c11c6`)
-- **Phase 0 status:** foundations complete (local API + web shell + CI gates); phase 1 next
+- **Status:** phase 0 complete; phase 1 core complete and **waiting for the quiz answers** before phase 2
+  (see [`docs/learn/phase-1.md`](./docs/learn/phase-1.md))
 
 ## Quick start
 

@@ -1,11 +1,92 @@
 """FastAPI dependencies. Thin wiring only."""
 
+from typing import Annotated
+
+from fastapi import Depends, Header
+
+from kiosk.adapters.clock import Clock, SystemClock
+from kiosk.adapters.dynamodb.audit_repository import AuditRepository
+from kiosk.adapters.dynamodb.cart_repository import CartRepository
+from kiosk.adapters.dynamodb.counter_repository import CounterRepository
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
+from kiosk.adapters.dynamodb.order_repository import OrderRepository
 from kiosk.adapters.dynamodb.table import get_table
+from kiosk.adapters.tokens import OrderTokenCodec
 from kiosk.config import get_settings
+from kiosk.domain.cart.service import CartService
+from kiosk.domain.errors import NotFoundError
+from kiosk.domain.menu.catalog import Catalog
+from kiosk.domain.menu.errors import MenuNotFoundError
+from kiosk.domain.orders.commands import OrderServiceConfig, OrderServiceDeps
+from kiosk.domain.orders.service import OrderService
+from kiosk.domain.orders.state_machine import Actor, Role
 
 
 def get_menu_repository() -> MenuRepository:
     """Return a repository bound to the configured branch."""
     settings = get_settings()
     return MenuRepository(get_table(), settings.branch_id)
+
+
+def get_catalog() -> Catalog:
+    """Load a consistent catalog snapshot for the request."""
+    try:
+        return get_menu_repository().get_catalog()
+    except MenuNotFoundError as error:
+        raise NotFoundError("Menu is not published") from error
+
+
+def get_clock() -> Clock:
+    return SystemClock()
+
+
+def get_cart_service(
+    catalog: Annotated[Catalog, Depends(get_catalog)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> CartService:
+    settings = get_settings()
+    store = CartRepository(get_table(), settings.branch_id)
+    return CartService(
+        store,
+        catalog,
+        clock,
+        branch_id=settings.branch_id,
+        ttl_hours=settings.cart_ttl_hours,
+    )
+
+
+def get_tokens() -> OrderTokenCodec:
+    return OrderTokenCodec(get_settings().order_token_secret)
+
+
+def get_order_service(
+    catalog: Annotated[Catalog, Depends(get_catalog)],
+    clock: Annotated[Clock, Depends(get_clock)],
+    tokens: Annotated[OrderTokenCodec, Depends(get_tokens)],
+) -> OrderService:
+    settings = get_settings()
+    branch = settings.branch_id
+    return OrderService(
+        OrderServiceDeps(
+            orders=OrderRepository(get_table(), branch),
+            carts=CartRepository(get_table(), branch),
+            counter=CounterRepository(get_table(), branch),
+            audit=AuditRepository(get_table(), branch),
+            catalog=catalog,
+            clock=clock,
+            tokens=tokens,
+            config=OrderServiceConfig(
+                branch_id=branch,
+                timezone_name=settings.business_timezone,
+                token_ttl_hours=settings.order_token_ttl_hours,
+            ),
+        )
+    )
+
+
+def get_actor(
+    x_actor_role: Annotated[Role, Header(alias="X-Actor-Role")],
+    x_actor_id: Annotated[str, Header(alias="X-Actor-Id")] = "anonymous",
+) -> Actor:
+    """Phase 1 placeholder. Phase 2 replaces this with Cognito claims."""
+    return Actor(id=x_actor_id, role=x_actor_role)
