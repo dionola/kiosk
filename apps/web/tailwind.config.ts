@@ -7,6 +7,7 @@ const config: Config = {
     "../../packages/ui/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/kiosk/src/**/*.{js,ts,jsx,tsx,mdx}",
     "../../packages/pos/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/board/src/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
     extend: {

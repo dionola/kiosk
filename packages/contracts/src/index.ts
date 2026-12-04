@@ -168,3 +168,11 @@ export interface CreateOrderInput {
   tableId?: string | null;
   discount?: DiscountGrant | null;
 }
+
+export interface BoardOrder {
+  orderId: string;
+  orderNumber: number;
+  orderNumberDisplay: string;
+  status: "preparing" | "ready";
+  updatedAt: string;
+}

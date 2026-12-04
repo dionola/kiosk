@@ -14,12 +14,13 @@ Shared:
 
 ## Status
 
-The **kiosk surface works end to end in both tracks**:
+The **kiosk, POS, kitchen display and public board work in both tracks**:
 
-menu → item customizer → server-owned cart → order → queue number.
+menu → customizer → cart → order → POS queue → kitchen bump → board.
 
 The conventional track uses local PostgreSQL + Drizzle; the serverless track uses the Python API and
-DynamoDB (Moto locally). Both return the same contracts and render the same shared kiosk UI.
+DynamoDB (Moto locally). Both return the same contracts and share the kiosk, POS, KDS and board UI.
+Real-time is currently short polling (2–5 s); AppSync Events replaces it in the realtime phase.
 
 - Plan: [`PLAN.md`](./PLAN.md)
 - v1 audit: [`docs/audit-v1.md`](./docs/audit-v1.md)

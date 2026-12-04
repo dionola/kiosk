@@ -75,6 +75,25 @@ def test_staff_order_list(client: TestClient) -> None:
     assert client.get("/v1/orders").status_code == 422
 
 
+def test_public_board_shows_preparing_numbers(client: TestClient) -> None:
+    created = _order(client, "board-key")
+    order = created["order"]
+    paid = client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "pay", "expectedVersion": order["version"]},
+        headers={"X-Actor-Role": "cashier"},
+    ).json()["order"]
+    client.post(
+        f"/v1/orders/{order['orderId']}/transitions",
+        json={"event": "start_preparing", "expectedVersion": paid["version"]},
+        headers={"X-Actor-Role": "kitchen"},
+    )
+    board = client.get("/v1/board")
+    assert board.status_code == 200
+    assert board.json()[0]["orderNumberDisplay"] == "001"
+    assert board.json()[0]["status"] == "preparing"
+
+
 def test_order_validation_and_token_rejection(client: TestClient) -> None:
     created = _order(client)
     order_id = created["order"]["orderId"]

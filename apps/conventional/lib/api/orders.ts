@@ -1,6 +1,7 @@
 /* eslint-disable complexity, max-params, max-lines-per-function -- first slice; tighten in phase 3 */
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type {
+  BoardOrder,
   CreateOrderInput,
   OrderEvent,
   OrderView,
@@ -232,6 +233,25 @@ export async function listOrders(statuses: OrderView["status"][]): Promise<Order
     .from(orderLines)
     .where(inArray(orderLines.orderId, rows.map((row) => row.id)));
   return rows.map((row) => view(row, lines.filter((line) => line.orderId === row.id)));
+}
+
+export async function listBoard(): Promise<BoardOrder[]> {
+  const rows = await db
+    .select({
+      orderId: orders.id,
+      orderNumber: orders.orderNumber,
+      orderNumberDisplay: orders.orderNumberDisplay,
+      status: orders.status,
+      updatedAt: orders.updatedAt,
+    })
+    .from(orders)
+    .where(inArray(orders.status, ["preparing", "ready"]))
+    .orderBy(orders.createdAt);
+  return rows.map((row) => ({
+    ...row,
+    status: row.status as BoardOrder["status"],
+    updatedAt: row.updatedAt.toISOString(),
+  }));
 }
 
 export async function getOrder(orderId: string, token: string): Promise<OrderView> {

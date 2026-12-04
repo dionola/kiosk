@@ -117,3 +117,11 @@ class TransitionRequest(CamelModel):
 
 class TransitionResponse(CamelModel):
     order: OrderView
+
+
+class BoardOrderView(CamelModel):
+    order_id: str
+    order_number: int
+    order_number_display: str
+    status: str
+    updated_at: datetime
