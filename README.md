@@ -167,3 +167,9 @@ from/to status. Conventional reads `order_events`; serverless reads the branch/d
 Items can be limited to days and a time window in the item editor. The server enforces the window on
 add-to-cart in Asia/Manila, including overnight windows such as 22:00–02:00; empty days mean always
 available.
+
+## Staff management
+
+`/admin/staff` lists accounts, creates logins with a temporary password, changes roles, and resets
+passwords. Manager-only on both tracks. Accounts are local `staff_users`/DynamoDB staff items; Cognito
+replaces the adapter on AWS.

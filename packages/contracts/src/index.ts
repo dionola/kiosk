@@ -270,6 +270,24 @@ export interface StaffSession {
   branchId: string;
 }
 
+export interface StaffMember {
+  staffId: string;
+  email: string;
+  role: StaffRole;
+  branchId: string;
+}
+
+export interface StaffCreateInput {
+  email: string;
+  password: string;
+  role: StaffRole;
+}
+
+export interface StaffUpdateInput {
+  role?: StaffRole;
+  password?: string;
+}
+
 export interface LoginInput {
   email: string;
   password: string;

@@ -165,6 +165,12 @@ export function AdminApp({ api }: { api: AdminApi }) {
             Audit
           </a>
           <a
+            href="/admin/staff"
+            className="min-h-11 rounded-xl px-4 py-2 text-sm font-bold text-neutral-700 hover:bg-neutral-100"
+          >
+            Team
+          </a>
+          <a
             href="/login"
             className="min-h-11 rounded-xl px-4 py-2 text-sm font-bold text-neutral-700 hover:bg-neutral-100"
           >

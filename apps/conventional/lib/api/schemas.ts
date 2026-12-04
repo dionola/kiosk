@@ -136,3 +136,14 @@ export const loginSchema = z.object({
   email: z.string().email().max(200),
   password: z.string().min(6).max(200),
 });
+
+export const staffCreateSchema = z.object({
+  email: z.string().email().max(200),
+  password: z.string().min(8).max(200),
+  role: z.enum(["cashier", "kitchen", "manager"]),
+});
+
+export const staffUpdateSchema = z.object({
+  role: z.enum(["cashier", "kitchen", "manager"]).optional(),
+  password: z.string().min(8).max(200).optional(),
+});

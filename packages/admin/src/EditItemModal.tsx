@@ -55,8 +55,8 @@ export function EditItemModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg space-y-4 rounded-3xl bg-white p-5 shadow-2xl">
-        <header className="flex items-start justify-between">
+      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <header className="flex items-start justify-between px-5 pb-2 pt-5">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-brand-red">Menu item</p>
             <h2 className="text-2xl font-black">{item ? `Edit ${item.name}` : "New item"}</h2>
@@ -65,6 +65,7 @@ export function EditItemModal({
             ×
           </button>
         </header>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-2">
         <label className="block text-xs font-bold uppercase text-neutral-500">
           Category
           <select
@@ -195,6 +196,8 @@ export function EditItemModal({
             maxLength={500}
           />
         </label>
+        </div>
+        <div className="border-t border-neutral-100 p-4">
         <Button
           size="lg"
           className="w-full"
@@ -220,6 +223,7 @@ export function EditItemModal({
         >
           {busy ? "Saving…" : item ? "Save item" : "Create item"}
         </Button>
+        </div>
       </div>
     </div>
   );

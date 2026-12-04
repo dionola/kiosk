@@ -11,7 +11,7 @@ import time
 
 from kiosk.adapters.ids import new_id
 from kiosk.domain.auth.models import StaffAccount, StaffSession
-from kiosk.domain.errors import ForbiddenError
+from kiosk.domain.errors import ConflictError, ForbiddenError, NotFoundError
 from kiosk.domain.orders.state_machine import Role
 from kiosk.domain.ports import StaffStore
 
@@ -84,9 +84,12 @@ class AuthService:
         signature = hmac.new(self._secret.encode(), body.encode(), hashlib.sha256).digest()
         return f"{body}.{_b64(signature)}"
 
-    def login(self, email: str, password: str) -> tuple[StaffSession, str]:
+    def _ensure_defaults(self) -> None:
         if self._seed_defaults:
             self.ensure_defaults()
+
+    def login(self, email: str, password: str) -> tuple[StaffSession, str]:
+        self._ensure_defaults()
         account = self._store.get_by_email(email)
         if account is None or not verify_password(password, account.password_hash):
             raise ForbiddenError("Invalid email or password")
@@ -112,6 +115,43 @@ class AuthService:
             return StaffSession.model_validate(payload)
         except (ValueError, KeyError, json.JSONDecodeError):
             return None
+
+    def list_staff(self) -> list[StaffAccount]:
+        self._ensure_defaults()
+        return sorted(self._store.list(), key=lambda account: account.email)
+
+    def create_staff(self, email: str, password: str, role: Role) -> StaffAccount:
+        self._ensure_defaults()
+        normalized = email.strip().lower()
+        if self._store.get_by_email(normalized) is not None:
+            raise ConflictError("That email is already registered")
+        account = StaffAccount(
+            id=new_id("staff"),
+            email=normalized,
+            password_hash=hash_password(password),
+            role=role,
+            branch_id=self._branch_id,
+        )
+        self._store.put(account)
+        return account
+
+    def update_staff(
+        self, email: str, role: Role | None = None, password: str | None = None
+    ) -> StaffAccount:
+        self._ensure_defaults()
+        account = self._store.get_by_email(email)
+        if account is None:
+            raise NotFoundError("Staff member not found")
+        updated = account.model_copy(
+            update={
+                "role": role or account.role,
+                "password_hash": (
+                    hash_password(password) if password else account.password_hash
+                ),
+            }
+        )
+        self._store.put(updated)
+        return updated
 
     def seed_staff(self) -> None:
         """Create one extra account (used by tests)."""

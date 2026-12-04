@@ -19,6 +19,7 @@ from kiosk.domain.orders.models import (
     OrderType,
     PaymentStatus,
 )
+from kiosk.domain.orders.state_machine import Role
 from kiosk.domain.payments import Payment, PaymentTender
 from kiosk.domain.pricing import PriceBreakdown
 
@@ -241,3 +242,21 @@ class AuditEntry(CamelModel):
     to_status: str | None = None
     reason: str | None = None
     occurred_at: datetime
+
+
+class StaffMember(CamelModel):
+    staff_id: str
+    email: str
+    role: Role
+    branch_id: str
+
+
+class StaffCreateRequest(CamelModel):
+    email: str = Field(min_length=5, max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+    role: Role
+
+
+class StaffUpdateRequest(CamelModel):
+    role: Role | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=200)

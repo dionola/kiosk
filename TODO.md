@@ -25,7 +25,8 @@
 - [x] Admin: per-item availability schedules (days, time window, overnight)
 - [ ] Admin: combo meals
 - [x] Admin: audit log viewer (order transitions, manager-only)
-- [ ] Admin: staff management and discount rules
+- [x] Admin: staff management (create, role change, password reset)
+- [ ] Admin: configurable promo/discount rules
 - [x] Shifts: open/close, cash count, variance
 - [x] Daily sales report (shared UI, both APIs, CSV export)
 - [x] X/Z readings and open/close shift totals
@@ -61,8 +62,8 @@
 - [ ] Full CDK stacks + Amplify Hosting
 - [ ] OIDC deploy workflow + smoke test
 - [ ] CloudWatch dashboards, alarms, budgets
-- [x] Playwright smoke e2e (kiosk, POS → KDS → board, reports, shifts)
-- [ ] Playwright full six-surface flows + visual regression
+- [x] Playwright flows across all six surfaces + admin/auth/chat/staff
+- [ ] Playwright visual regression and serverless-track e2e
 - [ ] Load test + cost report
 - [ ] README demo video, eval results, final ADRs
 - [ ] Fix Vercel project Root Directory to `apps/conventional`

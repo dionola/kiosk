@@ -37,3 +37,9 @@ class StaffRepository:
             Select="COUNT",
         )
         return int(response.get("Count", 0))
+
+    def list(self) -> list[StaffAccount]:
+        response = self._table.query(
+            KeyConditionExpression=Key("PK").eq(self._pk) & Key("SK").begins_with("STAFF#"),
+        )
+        return [StaffAccount.model_validate(row) for row in response.get("Items", [])]
