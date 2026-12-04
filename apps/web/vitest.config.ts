@@ -18,8 +18,9 @@ export default defineConfig({
     include: ["test/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
+      allowExternal: true,
       reporter: ["text", "lcov"],
-      include: ["components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+      include: [`${path.resolve(root, "../../packages/ui/src")}/**/*.{ts,tsx}`],
       exclude: ["**/*.d.ts"],
       thresholds: {
         lines: 90,
