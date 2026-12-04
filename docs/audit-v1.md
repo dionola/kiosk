@@ -22,7 +22,7 @@ v1 is a polished demo shell, not a working ordering system. The kiosk never actu
 | Auth | None |
 | Payments | None |
 | Real-time | None |
-| Tests | 3 Vitest cases, one file (`lib/ai-cart.test.ts`) |
+| Tests | 3 Vitest cases, one file (`lib/ai-cart.test.ts`); 3/3 pass |
 | CI / infra / deploy | No CI. `vercel.json` and a stale `amplify.yml` on an unmerged branch only |
 | Six target surfaces | 1 partial kiosk; the other five do not exist |
 

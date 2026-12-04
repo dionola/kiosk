@@ -1,6 +1,6 @@
 # PLAN: AWS-native Voice Kiosk & Restaurant Ordering System
 
-**Status:** awaiting approval. No application code is written until this plan is approved.
+**Status:** approved 4 Dec 2026. Implementing Phase 0.
 **Baseline:** `v1-openai` at `01c11c6` (see `docs/audit-v1.md`).
 **Working branch:** `v2-aws-rebuild`.
 
@@ -74,15 +74,15 @@ These are the defaults I will build unless you veto them. Each becomes an ADR in
 | D15 | API types | **Generate TypeScript from the committed OpenAPI schema** | The contract cannot drift silently. Backend is the source of truth. | Hand-written types (drift); tRPC (does not fit Python) |
 | D16 | Testing | **Pytest + Hypothesis for domain, DynamoDB Local contract tests, Vitest/Testing Library for web, Playwright for the six-surface flows, live eval runners** | Unit tests are fast; contract tests catch DynamoDB mistakes; e2e proves the demo; evals prove the agent. | Mocked DynamoDB only (misses key/GSI bugs); no e2e (demo breaks) |
 
-### Decisions I need from you
+### Approved decisions (4 Dec 2026)
 
-| # | Question | Default if you say nothing |
+| # | Decision | Answer |
 |---|---|---|
-| U1 | **Brand.** Keep Jollibee marks/hotlinked images, or rebrand the public demo (e.g. "Kubo Kitchen") and keep the menu structure? | Rebrand the public deploy. Trademarks and hotlinked images are a portfolio liability. |
-| U2 | **Monthly AWS budget cap.** | **US$50/month**, with alarms at 50/80/100% and an agent kill switch. |
-| U3 | **Accounts.** Do you already have PayMongo (test), Semaphore, and a Google Cloud TTS key? | I will build `Fake*` providers and stub the live ones until you provide keys. |
-| U4 | **Menu data.** Reuse the recovered 105-item dataset (label "demo prices")? | Yes. Prices are from a Jan 2026 scrape and will be editable in Admin. |
-| U5 | **PR workflow.** One PR per phase, or commit straight to `v2-aws-rebuild`? | One PR per phase, so you can review the diff and the learn doc together. |
+| U1 | **Brand** | **Keep Jollibee branding and images.** Mitigation: copy images out of hotlinked URLs into the app/S3 so the demo cannot break; retain the audit's trademark-risk note. |
+| U2 | **Monthly AWS budget cap** | **US$1 as the idle cap.** This is below the cost of an always-on AgentCore/Bedrock/Transcribe stack. Development stays local with fakes; the real stack is deployed in short, budgeted demo windows and torn down afterwards. The first deploy will show the measured hourly cost before you raise the cap. |
+| U3 | **Accounts** | **None yet.** Build `FakePayMongo`, `FakeSms`, `FakeTts`, and `FakeTranscribe` first; wire live providers when keys exist. |
+| U4 | **Menu data** | **Reuse the recovered 105-item dataset**, labelled "demo prices" and editable in Admin. |
+| U5 | **PR workflow** | **One PR per phase.** Each PR includes the phase's learn doc and quiz. |
 
 ---
 
@@ -659,7 +659,7 @@ local stack that runs the demo.
 | Step | Work | Acceptance criteria |
 |---|---|---|
 | 0.1 | Monorepo restructure (`apps/web`, `backend`, `services/agent`, `infra`, `evals`, `docs`, `scripts`), `Makefile`, `.env.example`, `uv` + `pnpm` | Fresh clone → `make setup` installs everything; `make test` runs; no secret needed |
-| 0.2 | Local stack: DynamoDB Local (Docker Compose), seed script, API on `:8000`, web on `:3000`, health endpoints | `make dev` starts all; `GET /health` 200; seeded menu returns 105 items; `make seed` is idempotent |
+| 0.2 | Local stack: `moto_server` DynamoDB emulator (no Docker/JRE on this machine), seed script, API on `:8000`, web on `:3000`, health endpoints | `make dev` starts all; `GET /health` 200; seeded menu returns 105 items; `make seed` is idempotent |
 | 0.3 | CI skeleton + pre-commit + coverage/complexity/function-length gates | A deliberate type error, complexity violation, or <90% coverage fails CI; the clean skeleton passes in <10 min |
 | 0.4 | Docs skeleton: `architecture.md` (Mermaid), ADR template, `learn/README.md`, runbook template | README links resolve; ADR template is used by phase 1 |
 | 0.5 | CDK app skeleton (no deploy), budget config placeholder, `.nvmrc`/`.python-version` | `cdk synth` succeeds; budget/alarm scaffolding is testable; no AWS credentials required for synth |
@@ -802,20 +802,23 @@ Amazon Connect + Lex phone ordering using the same agent/tools. Only after phase
 | LLM nondeterminism breaks CI | Temperature 0/low, deterministic validation, eval thresholds with a 2-point tolerance, replay/fake for unit CI, live eval protected. |
 | Voice recordings/PH accents are hard | Small, honest dataset; WER per utterance; vocabulary tuning; touch/text always available. |
 | PayMongo/Semaphore account delays | Fake providers + test mode; live keys are a config change; SMS fallback to stub. |
-| Cost creep | Budget, rate limits, caching, Haiku, eval case cap, kill switch. |
+| Cost creep | Budget, rate limits, caching, Haiku, eval case cap, kill switch. The approved $1/month is an **idle** cap; always-on AgentCore + Bedrock + Transcribe costs more. Deploy only in measured demo windows until the cap is raised. |
 | 90%/complexity gates slow delivery | They are enforced from phase 0; small functions are cheaper to test. If a rule blocks a legitimate case, document an ADR-level exception rather than lowering the gate. |
 | Trademark/brand risk | U1: rebrand the public deploy. |
 
 ---
 
-## 16. What I need from you to start
+## 16. Approved plan and next action
 
-1. **Approve this plan**, or send changes. The main open choices are U1–U5 in §2.
-2. **Brand decision** (U1) and **monthly budget** (U2).
-3. Whether you already have PayMongo test, Semaphore, and Google TTS accounts (U3). Do not paste keys;
-   we will use the secret tool when we reach those phases.
-4. Confirmation that reusing the recovered 105-item menu dataset is fine (U4).
-5. Optional: any must-have menu items or flows for the demo (e.g. a specific combo or breakfast item).
+The plan was approved on 4 Dec 2026 with the answers in §2. The immediate actions are:
 
-Once approved, I start with **Phase 0**, then **Phase 1**, and I will stop at the phase 1 quiz before
-phase 2.
+1. **Phase 0:** repo restructure, local DynamoDB, API/web shells, CI quality gates, docs skeleton, CDK synth.
+2. **Phase 1:** menu/order backend, single-table design, state machine, pricing, events, tests, learn doc.
+3. Stop at the **phase 1 quiz** and wait for your answers before phase 2.
+
+The US$1 idle cap is respected by keeping the AWS stack off during development. Before any live demo we
+will measure the hourly cost, temporarily raise the cap, deploy, demo, and tear down. If that changes,
+it is a budget decision, not a technical surprise.
+
+Optional input that helps but does not block: any must-have menu items or flows for the demo (for example
+a specific combo, breakfast item, or table layout).

@@ -1,0 +1,45 @@
+"""Public menu read endpoints."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from kiosk.adapters.dynamodb.menu_repository import MenuRepository
+from kiosk.api.deps import get_menu_repository
+from kiosk.domain.menu.errors import MenuNotFoundError
+from kiosk.domain.menu.models import Menu, MenuItem
+
+router = APIRouter(prefix="/v1/menu", tags=["menu"])
+
+Repository = Annotated[MenuRepository, Depends(get_menu_repository)]
+
+
+@router.get("", response_model=Menu)
+def get_menu(repository: Repository) -> Menu:
+    """Return the published menu for the configured branch."""
+    try:
+        return repository.get_menu()
+    except MenuNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Menu is not published") from error
+
+
+@router.get("/items/{item_id}", response_model=MenuItem)
+def get_item(item_id: str, repository: Repository) -> MenuItem:
+    """Return one menu item."""
+    item = repository.get_item(item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Menu item not found")
+    return item
+
+
+@router.get("/search", response_model=list[MenuItem])
+def search_menu(
+    repository: Repository,
+    q: Annotated[str, Query(min_length=1, max_length=80)],
+    limit: Annotated[int, Query(ge=1, le=20)] = 5,
+) -> list[MenuItem]:
+    """Search by item name or alias. Used by the agent and admin."""
+    try:
+        return repository.get_catalog().search(q, limit=limit)
+    except MenuNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Menu is not published") from error

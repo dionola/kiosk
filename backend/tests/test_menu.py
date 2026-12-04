@@ -1,0 +1,56 @@
+"""Menu read model and search."""
+
+from boto3.dynamodb.table import TableResource
+from fastapi.testclient import TestClient
+
+from kiosk.handlers.api import create_app
+
+
+def test_menu_has_expected_shape(client: TestClient) -> None:
+    response = client.get("/v1/menu")
+    assert response.status_code == 200
+    menu = response.json()
+    assert menu["version"] == "1.0+2026-01-28"
+    assert menu["currency"] == "PHP"
+    assert len(menu["categories"]) == 11
+    assert len(menu["optionGroups"]) == 5
+    assert len(menu["items"]) == 105
+    chicken = next(item for item in menu["items"] if item["id"] == "1-pc-chickenjoy")
+    assert chicken["price"] == 8500
+    assert chicken["station"] == "fry"
+    assert chicken["discountEligible"] is True
+    assert "chickenjoy" in chicken["aliases"]
+
+
+def test_get_item(client: TestClient) -> None:
+    response = client.get("/v1/menu/items/1-pc-chickenjoy")
+    assert response.status_code == 200
+    assert response.json()["name"] == "1-pc. Chickenjoy"
+
+
+def test_missing_item_returns_404(client: TestClient) -> None:
+    response = client.get("/v1/menu/items/does-not-exist")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+
+
+def test_search_by_alias(client: TestClient) -> None:
+    response = client.get("/v1/menu/search", params={"q": "spag", "limit": 3})
+    assert response.status_code == 200
+    ids = [item["id"] for item in response.json()]
+    assert "jolly-spaghetti" in ids
+
+
+def test_search_limit_and_empty_result(client: TestClient) -> None:
+    response = client.get("/v1/menu/search", params={"q": "zzzz", "limit": 3})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_menu_not_published(table: TableResource) -> None:
+    with TestClient(create_app()) as client:
+        response = client.get("/v1/menu")
+        search = client.get("/v1/menu/search", params={"q": "spag"})
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
+    assert search.status_code == 404
