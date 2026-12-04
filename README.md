@@ -61,6 +61,11 @@ Run the web app against the API with:
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 pnpm --filter web dev
 ```
 
+## Vercel
+
+Create/point the Vercel project at **`apps/conventional`**. The old `jollibee` project still points at the
+repository root from v1, so its preview check fails. See [`docs/runbooks/vercel.md`](./docs/runbooks/vercel.md).
+
 ## Quality gates
 
 - Backend: Ruff (complexity ≤5), mypy strict, ≥90% coverage, ≤100-line functions
