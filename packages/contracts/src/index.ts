@@ -41,6 +41,18 @@ export interface MenuItem {
   discountEligible: boolean;
 }
 
+export interface MenuItemPatch {
+  name?: string;
+  description?: string | null;
+  price?: number;
+  image?: string | null;
+  available?: boolean;
+}
+
+export interface MenuItemUpdateResult extends MenuItemPatch {
+  id: string;
+}
+
 export interface Menu {
   version: string;
   currency: Currency;

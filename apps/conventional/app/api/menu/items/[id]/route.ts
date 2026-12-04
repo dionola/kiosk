@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { errorResponse, parseBody } from "@/lib/api/http";
-import { setAvailability } from "@/lib/api/menu";
-import { availabilitySchema, roleSchema } from "@/lib/api/schemas";
+import { updateMenuItem } from "@/lib/api/menu";
+import { menuItemPatchSchema, roleSchema } from "@/lib/api/schemas";
 import { ForbiddenError } from "@/lib/domain/errors";
 
 export async function PATCH(
@@ -13,8 +13,9 @@ export async function PATCH(
     const role = roleSchema.parse(request.headers.get("x-actor-role"));
     if (role !== "manager") throw new ForbiddenError("manager only");
     const { id } = await params;
-    const body = await parseBody(request, availabilitySchema);
-    return NextResponse.json(await setAvailability(id, body.available));
+    const body = await parseBody(request, menuItemPatchSchema);
+    if (Object.keys(body).length === 0) throw new ForbiddenError("No fields to update");
+    return NextResponse.json(await updateMenuItem(id, body));
   } catch (error) {
     return errorResponse(error, request);
   }

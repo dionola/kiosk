@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import type { MenuItem, MenuItemPatch } from "@kiosk/contracts";
+import { Button } from "@kiosk/ui";
+
+export function EditItemModal({
+  item,
+  busy,
+  onClose,
+  onSubmit,
+}: {
+  item: MenuItem;
+  busy: boolean;
+  onClose: () => void;
+  onSubmit: (patch: MenuItemPatch) => void;
+}) {
+  const [name, setName] = useState(item.name);
+  const [price, setPrice] = useState((item.price / 100).toFixed(2));
+  const [description, setDescription] = useState(item.description ?? "");
+  const [image, setImage] = useState(item.image ?? "");
+  const [available, setAvailable] = useState(item.available);
+  const valid = name.trim().length > 0 && Number(price) >= 0;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-lg space-y-4 rounded-3xl bg-white p-5 shadow-2xl">
+        <header className="flex items-start justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-brand-red">Menu item</p>
+            <h2 className="text-2xl font-black">Edit {item.name}</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close edit" className="text-2xl text-neutral-400">
+            ×
+          </button>
+        </header>
+        <label className="block text-xs font-bold uppercase text-neutral-500">
+          Name
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-3 text-sm font-semibold"
+            maxLength={160}
+          />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-xs font-bold uppercase text-neutral-500">
+            Price (PHP)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+              className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-3 text-sm font-semibold"
+            />
+          </label>
+          <label className="flex items-center gap-2 pt-6 text-sm font-semibold text-neutral-700">
+            <input
+              type="checkbox"
+              checked={available}
+              onChange={(event) => setAvailable(event.target.checked)}
+              className="h-4 w-4"
+            />
+            Available now
+          </label>
+        </div>
+        <label className="block text-xs font-bold uppercase text-neutral-500">
+          Description
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-3 text-sm"
+            rows={3}
+            maxLength={600}
+          />
+        </label>
+        <label className="block text-xs font-bold uppercase text-neutral-500">
+          Image URL
+          <input
+            value={image}
+            onChange={(event) => setImage(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-3 text-sm"
+            maxLength={500}
+          />
+        </label>
+        <Button
+          size="lg"
+          className="w-full"
+          disabled={!valid || busy}
+          onClick={() =>
+            onSubmit({
+              name: name.trim(),
+              price: Math.round(Number(price) * 100),
+              description: description.trim() || null,
+              image: image.trim() || null,
+              available,
+            })
+          }
+        >
+          {busy ? "Saving…" : "Save item"}
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-import type { Menu, MenuItem, OptionGroup } from "@kiosk/contracts";
+import type { Menu, MenuItem, MenuItemPatch, MenuItemUpdateResult, OptionGroup } from "@kiosk/contracts";
 
 import { eq } from "drizzle-orm";
 
@@ -13,15 +13,22 @@ import {
 } from "../db/schema";
 import { NotFoundError } from "../domain/errors";
 
-export async function setAvailability(
+export async function updateMenuItem(
   itemId: string,
-  available: boolean,
-): Promise<{ id: string; available: boolean }> {
+  patch: MenuItemPatch,
+): Promise<MenuItemUpdateResult> {
   const [updated] = await db
     .update(menuItems)
-    .set({ available })
+    .set(patch)
     .where(eq(menuItems.id, itemId))
-    .returning({ id: menuItems.id, available: menuItems.available });
+    .returning({
+      id: menuItems.id,
+      name: menuItems.name,
+      description: menuItems.description,
+      price: menuItems.price,
+      image: menuItems.image,
+      available: menuItems.available,
+    });
   if (!updated) throw new NotFoundError("Menu item not found");
   return updated;
 }

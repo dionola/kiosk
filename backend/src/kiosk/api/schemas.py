@@ -151,8 +151,12 @@ class SimulateQrRequest(CamelModel):
     intent_id: str
 
 
-class AvailabilityRequest(CamelModel):
-    available: bool
+class MenuItemUpdate(CamelModel):
+    name: str | None = None
+    description: str | None = None
+    price: int | None = Field(default=None, ge=0)
+    image: str | None = None
+    available: bool | None = None
 
 
 class BoardOrderView(CamelModel):

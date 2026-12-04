@@ -52,7 +52,13 @@ export const transitionSchema = z.object({
 
 export const roleSchema = z.enum(["cashier", "kitchen", "manager", "system"]);
 
-export const availabilitySchema = z.object({ available: z.boolean() });
+export const menuItemPatchSchema = z.object({
+  name: z.string().min(1).max(160).optional(),
+  description: z.string().max(600).nullable().optional(),
+  price: z.number().int().min(0).optional(),
+  image: z.string().max(500).nullable().optional(),
+  available: z.boolean().optional(),
+});
 
 export const discountRequestSchema = z.object({
   discount: discountSchema,

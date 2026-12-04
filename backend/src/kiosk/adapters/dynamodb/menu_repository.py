@@ -120,14 +120,24 @@ class MenuRepository:
             items=items,
         )
 
-    def set_availability(self, item_id: str, available: bool) -> MenuItem:
-        """Toggle one item without republishing the whole menu."""
+    def update_item(self, item_id: str, fields: dict[str, object]) -> MenuItem:
+        """Update selected menu fields without republishing the whole menu."""
+        allowed = {"name", "description", "price", "image", "available"}
+        updates = {key: value for key, value in fields.items() if key in allowed}
+        if not updates:
+            raise ValueError("no fields to update")
+        names = {f"#f{index}": key for index, key in enumerate(updates)}
+        values = {f":v{index}": value for index, value in enumerate(updates.values())}
+        assignments = [
+            f"{name} = {value}" for name, value in zip(names.keys(), values.keys(), strict=True)
+        ]
         try:
             response = self._table.update_item(
                 Key={"PK": self._pk, "SK": f"MENU#ITEM#{item_id}"},
-                UpdateExpression="SET available = :available",
+                UpdateExpression=f"SET {', '.join(assignments)}",
                 ConditionExpression="attribute_exists(PK)",
-                ExpressionAttributeValues={":available": available},
+                ExpressionAttributeNames=names,
+                ExpressionAttributeValues=values,
                 ReturnValues="ALL_NEW",
             )
         except ClientError as error:

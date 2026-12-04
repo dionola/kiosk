@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
 from kiosk.api.deps import get_menu_repository
-from kiosk.api.schemas import AvailabilityRequest
+from kiosk.api.schemas import MenuItemUpdate
 from kiosk.domain.menu.errors import MenuNotFoundError
 from kiosk.domain.menu.models import Menu, MenuItem
 from kiosk.domain.orders.state_machine import Role
@@ -35,17 +35,20 @@ def get_item(item_id: str, repository: Repository) -> MenuItem:
 
 
 @router.patch("/items/{item_id}", response_model=MenuItem)
-def set_availability(
+def update_item(
     item_id: str,
-    body: AvailabilityRequest,
+    body: MenuItemUpdate,
     repository: Repository,
     x_actor_role: Annotated[Role, Header(alias="X-Actor-Role")],
 ) -> MenuItem:
-    """Manager-only sold-out toggle."""
+    """Manager-only menu edit."""
     if x_actor_role is not Role.MANAGER:
         raise HTTPException(status_code=403, detail="manager only")
+    fields = body.model_dump(exclude_unset=True, exclude_none=True)
+    if not fields:
+        raise HTTPException(status_code=422, detail="No fields to update")
     try:
-        return repository.set_availability(item_id, body.available)
+        return repository.update_item(item_id, fields)
     except MenuNotFoundError as error:
         raise HTTPException(status_code=404, detail="Menu item not found") from error
 

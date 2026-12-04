@@ -1,5 +1,5 @@
 /* eslint-disable complexity -- thin fetch adapter */
-import type { Menu } from "@kiosk/contracts";
+import type { Menu, MenuItemUpdateResult } from "@kiosk/contracts";
 import type { AdminApi } from "@kiosk/admin";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -16,9 +16,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const adminApi: AdminApi = {
   getMenu: () => request<Menu>("/v1/menu"),
   setAvailability: (itemId, available) =>
-    request<{ id: string; available: boolean }>(`/v1/menu/items/${itemId}`, {
+    request<MenuItemUpdateResult>(`/v1/menu/items/${itemId}`, {
       method: "PATCH",
       headers: { "X-Actor-Role": "manager" },
       body: JSON.stringify({ available }),
+    }),
+  updateItem: (itemId, patch) =>
+    request<MenuItemUpdateResult>(`/v1/menu/items/${itemId}`, {
+      method: "PATCH",
+      headers: { "X-Actor-Role": "manager" },
+      body: JSON.stringify(patch),
     }),
 };

@@ -1,6 +1,7 @@
-import type { Menu } from "@kiosk/contracts";
+import type { Menu, MenuItemPatch, MenuItemUpdateResult } from "@kiosk/contracts";
 
 export interface AdminApi {
   getMenu(): Promise<Menu>;
-  setAvailability(itemId: string, available: boolean): Promise<{ id: string; available: boolean }>;
+  setAvailability(itemId: string, available: boolean): Promise<MenuItemUpdateResult>;
+  updateItem(itemId: string, patch: MenuItemPatch): Promise<MenuItemUpdateResult>;
 }

@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Menu } from "@kiosk/contracts";
+import type { Menu, MenuItem, MenuItemPatch } from "@kiosk/contracts";
 import { Button, cn, formatMoney } from "@kiosk/ui";
 
 import type { AdminApi } from "./api";
+import { EditItemModal } from "./EditItemModal";
 
 export function AdminApp({ api }: { api: AdminApi }) {
   const [menu, setMenu] = useState<Menu | null>(null);
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<MenuItem | null>(null);
 
   useEffect(() => {
     api
@@ -35,13 +37,37 @@ export function AdminApp({ api }: { api: AdminApi }) {
           ? {
               ...current,
               items: current.items.map((item) =>
-                item.id === updated.id ? { ...item, available: updated.available } : item,
+                item.id === updated.id ? { ...item, ...updated } : item,
               ),
             }
           : current,
       );
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not update the item");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const saveItem = async (patch: MenuItemPatch) => {
+    if (!editing) return;
+    setBusyId(editing.id);
+    setError(null);
+    try {
+      const updated = await api.updateItem(editing.id, patch);
+      setMenu((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((item) =>
+                item.id === updated.id ? { ...item, ...updated } : item,
+              ),
+            }
+          : current,
+      );
+      setEditing(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save the item");
     } finally {
       setBusyId(null);
     }
@@ -102,15 +128,20 @@ export function AdminApp({ api }: { api: AdminApi }) {
                 </td>
                 <td className="px-4 py-3 tabular-nums">{formatMoney(item.price)}</td>
                 <td className="px-4 py-3 text-right">
-                  <Button
-                    size="md"
-                    variant={item.available ? "secondary" : "danger"}
-                    disabled={busyId === item.id}
-                    onClick={() => void toggle(item.id, !item.available)}
-                    className={cn(!item.available && "bg-red-100 text-red-800 hover:bg-red-200")}
-                  >
-                    {item.available ? "Available" : "Sold out"}
-                  </Button>
+                  <div className="flex justify-end gap-2">
+                    <Button size="md" variant="ghost" onClick={() => setEditing(item)}>
+                      Edit
+                    </Button>
+                    <Button
+                      size="md"
+                      variant={item.available ? "secondary" : "danger"}
+                      disabled={busyId === item.id}
+                      onClick={() => void toggle(item.id, !item.available)}
+                      className={cn(!item.available && "bg-red-100 text-red-800 hover:bg-red-200")}
+                    >
+                      {item.available ? "Available" : "Sold out"}
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -120,6 +151,14 @@ export function AdminApp({ api }: { api: AdminApi }) {
           <p className="p-8 text-center text-neutral-500">No items match “{search}”.</p>
         )}
       </div>
+      {editing && (
+        <EditItemModal
+          item={editing}
+          busy={busyId === editing.id}
+          onClose={() => setEditing(null)}
+          onSubmit={(patch) => void saveItem(patch)}
+        />
+      )}
     </main>
   );
 }
