@@ -136,58 +136,58 @@ export function KioskVoiceOverlay({
   const ring = 2 * Math.PI * 14;
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-black/85 px-6 text-white">
+    <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-black/95 px-6 text-white">
       <button
         type="button"
         onClick={onClose}
         aria-label="Close assistant"
-        className="absolute right-5 top-5 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-3xl leading-none text-white transition hover:bg-white/20"
+        className="absolute right-6 top-6 flex h-16 w-16 items-center justify-center rounded-full bg-white/10 text-4xl leading-none text-white transition hover:bg-white/20"
       >
         ×
       </button>
 
-      <div className="flex w-full max-w-lg flex-col items-center gap-7">
+      <div className="flex w-full max-w-4xl flex-col items-center gap-10">
         {phase !== "confirm" && (
           <button
             type="button"
             onClick={phase === "listening" ? stopListening : startListening}
             aria-label={phase === "listening" ? "Stop listening" : "Start speaking"}
             disabled={!voice?.supported || phase === "thinking"}
-            className="relative flex h-36 w-36 items-center justify-center rounded-full bg-brand-yellow text-red-700 shadow-2xl transition hover:scale-105 disabled:opacity-60"
+            className="relative flex h-64 w-64 items-center justify-center rounded-full bg-brand-yellow text-red-700 shadow-2xl transition hover:scale-105 disabled:opacity-60"
           >
             {phase === "listening" && (
               <span className="absolute inset-0 animate-ping rounded-full bg-brand-yellow/40" />
             )}
-            <svg viewBox="0 0 24 24" className="relative h-16 w-16" fill="currentColor" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="relative h-32 w-32" fill="currentColor" aria-hidden="true">
               <path d="M12 15a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 1 0-7 0v6.5A3.5 3.5 0 0 0 12 15Z" />
               <path d="M18 11a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.09A6 6 0 0 0 18 11Z" />
             </svg>
           </button>
         )}
 
-        {phase === "listening" && <p className="text-lg font-bold text-white/70">Listening…</p>}
-        {phase === "thinking" && <p className="text-lg font-bold text-white/70">Adding to your order…</p>}
+        {phase === "listening" && <p className="text-3xl font-black text-white/80">Listening…</p>}
+        {phase === "thinking" && <p className="text-3xl font-black text-white/80">Adding to your order…</p>}
 
         {phase === "confirm" && (
           <>
-            <ul className="w-full space-y-4">
+            <ul className="grid w-full gap-8 sm:grid-cols-2">
               {items.map((item, index) => (
-                <li key={`${item.itemId}-${index}`} className="flex items-center gap-4">
-                  <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-white/10">
+                <li key={`${item.itemId}-${index}`} className="flex flex-col items-center text-center">
+                  <div className="h-40 w-40 shrink-0 overflow-hidden rounded-3xl bg-white/10">
                     <LoadingImage
                       src={imageFor(item.itemId)}
                       alt={item.name}
                       className="h-full w-full object-cover"
-                      fallback={<span className="flex h-full items-center justify-center text-3xl">🍗</span>}
+                      fallback={<span className="flex h-full items-center justify-center text-6xl">🍗</span>}
                     />
                   </div>
                   <div>
-                    <p className="text-2xl font-black leading-tight">
+                    <p className="text-4xl font-black leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                       {item.action === "remove"
                         ? `Remove ${item.name}`
                         : `${item.quantity} × ${item.name}`}
                     </p>
-                    <p className="text-sm font-semibold text-white/50">
+                    <p className="mt-1 text-lg font-semibold text-white/50">
                       {item.action === "remove" ? "Remove from cart" : "Add to cart"}
                     </p>
                   </div>
@@ -202,7 +202,7 @@ export function KioskVoiceOverlay({
                     key={item.id}
                     type="button"
                     onClick={() => void preview(item.name)}
-                    className="rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white hover:bg-white/25"
+                    className="rounded-full bg-white/15 px-6 py-3 text-lg font-bold text-white hover:bg-white/25"
                   >
                     {item.name}
                   </button>
@@ -219,16 +219,16 @@ export function KioskVoiceOverlay({
         )}
 
         {(phase === "confirm" || phase === "error") && (
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Button
               size="lg"
               disabled={!canConfirm}
               onClick={() => void apply(transcript)}
-              className="gap-2"
+              className="min-h-16 gap-3 px-8 text-lg"
             >
               {canConfirm && (
-                <span className="relative flex h-8 w-8 items-center justify-center">
-                  <svg viewBox="0 0 32 32" className="absolute h-8 w-8 -rotate-90">
+                <span className="relative flex h-10 w-10 items-center justify-center">
+                  <svg viewBox="0 0 32 32" className="absolute h-10 w-10 -rotate-90">
                     <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
                     <circle
                       cx="16"
@@ -242,7 +242,7 @@ export function KioskVoiceOverlay({
                       strokeDashoffset={ring * (1 - countdown / COUNTDOWN_SECONDS)}
                     />
                   </svg>
-                  <span className="text-[10px] font-black tabular-nums">{Math.ceil(countdown)}</span>
+                  <span className="text-xs font-black tabular-nums">{Math.ceil(countdown)}</span>
                 </span>
               )}
               Looks good
@@ -250,6 +250,7 @@ export function KioskVoiceOverlay({
             <Button
               size="lg"
               variant="secondary"
+              className="min-h-16 px-8 text-lg"
               onClick={() => {
                 if (canConfirm) void apply(transcript, false, "edit");
                 else onEditOrder();
@@ -257,7 +258,7 @@ export function KioskVoiceOverlay({
             >
               Edit order
             </Button>
-            <Button size="lg" variant="secondary" onClick={startListening}>
+            <Button size="lg" variant="secondary" className="min-h-16 px-8 text-lg" onClick={startListening}>
               Retry
             </Button>
           </div>
