@@ -18,25 +18,26 @@ The UI is shared, so a flow added once works in both apps.
 ## Contents
 
 1. [What exists today](#what-exists-today)
-2. [Surfaces](#surfaces)
-3. [Feature guide](#feature-guide)
-4. [Architecture](#architecture)
-5. [Repository layout](#repository-layout)
-6. [Quick start: conventional track](#quick-start-conventional-track)
-7. [Quick start: serverless track](#quick-start-serverless-track)
-8. [Environment variables](#environment-variables)
-9. [Order lifecycle and money rules](#order-lifecycle-and-money-rules)
-10. [API reference](#api-reference)
-11. [Authentication and roles](#authentication-and-roles)
-12. [Real-time](#real-time)
-13. [Agent and voice](#agent-and-voice)
-14. [Evals](#evals)
-15. [Offline POS](#offline-pos)
-16. [Testing and quality gates](#testing-and-quality-gates)
-17. [Deployment notes](#deployment-notes)
-18. [Troubleshooting](#troubleshooting)
-19. [Known limitations and roadmap](#known-limitations-and-roadmap)
-20. [Documentation index](#documentation-index)
+2. [Screenshots](#screenshots)
+3. [Surfaces](#surfaces)
+4. [Feature guide](#feature-guide)
+5. [Architecture](#architecture)
+6. [Repository layout](#repository-layout)
+7. [Quick start: conventional track](#quick-start-conventional-track)
+8. [Quick start: serverless track](#quick-start-serverless-track)
+9. [Environment variables](#environment-variables)
+10. [Order lifecycle and money rules](#order-lifecycle-and-money-rules)
+11. [API reference](#api-reference)
+12. [Authentication and roles](#authentication-and-roles)
+13. [Real-time](#real-time)
+14. [Agent and voice](#agent-and-voice)
+15. [Evals](#evals)
+16. [Offline POS](#offline-pos)
+17. [Testing and quality gates](#testing-and-quality-gates)
+18. [Deployment notes](#deployment-notes)
+19. [Troubleshooting](#troubleshooting)
+20. [Known limitations and roadmap](#known-limitations-and-roadmap)
+21. [Documentation index](#documentation-index)
 
 ---
 
@@ -55,6 +56,19 @@ The complete counter-ordering loop works locally in both tracks:
 - local SSE real-time for POS, kitchen and board
 - deterministic text and voice eval suites with CI gates
 - nine Playwright flows covering every surface
+
+
+---
+
+## Screenshots
+
+Captured from the conventional track; the serverless app renders the same shared UI.
+
+| | | |
+|---|---|---|
+| ![Kiosk](screenshots/kiosk.png)<br>**Kiosk** | ![POS](screenshots/pos.png)<br>**POS** | ![Kitchen](screenshots/kitchen.png)<br>**Kitchen display** |
+| ![Board](screenshots/board.png)<br>**Public board** | ![Chat](screenshots/chat.png)<br>**Taglish agent** | ![Admin](screenshots/admin.png)<br>**Admin menu** |
+| ![Reports](screenshots/reports.png)<br>**Daily report** | ![Shifts](screenshots/shifts.png)<br>**Shifts / X-Z** | ![Login](screenshots/login.png)<br>**Staff sign-in** |
 
 Not production-complete yet: promo/discount rules, combos, ESC/POS, Cognito, AppSync Events,
 AgentCore/Bedrock, Transcribe/Polly, live PayMongo/SMS and the full AWS deployment are still open.
