@@ -59,7 +59,7 @@ on the original hotlink source.
 | --- | --- | --- |
 | ![POS counter queue](docs/assets/pos.jpg) | ![Kitchen display](docs/assets/kitchen.jpg) | ![Public order board](docs/assets/board.jpg) |
 
-| Jollibee AI (full screen) | Order status | Admin menu |
+| Voice order preview | Order status | Admin menu |
 | --- | --- | --- |
 | ![Jollibee AI full-screen ordering](docs/assets/ai.jpg) | ![Order status and receipt](docs/assets/status.jpg) | ![Admin menu](docs/assets/admin.jpg) |
 
@@ -156,10 +156,10 @@ backend/data/menu.json 105-item recovered menu snapshot
 - Phone ordering at `/order?table=12`, with table context and optional SMS ready notification.
 - Order status with a secure token link, progress steps, payment prompt, digital receipt and print
   view.
-- Voice-first ordering from the kiosk: tap the mic for a dimmed overlay, speak, see the live
-  transcript, review **what I understood**, then choose Looks right, Edit or Re-record. The same
-  overlay also accepts typed input and stays on the kiosk cart. `/chat` remains available for a
-  text-first chat layout.
+- Voice-first ordering from the kiosk: tap the mic for a dimmed overlay, speak, then review the
+  parsed items with images. **Looks good** auto-confirms with a 5-second countdown ring; **Edit
+  order** applies the parsed items and opens the cart for changes; **Retry** records again. No separate chat UI and no typing in the overlay.
+  `/chat` remains available for a text-first chat page.
 - Browser voice input and spoken replies behind the same `VoiceApi` used by the text fallback.
 
 ### POS, kitchen and board
@@ -440,9 +440,10 @@ Production AWS uses AppSync Events. The local serverless stream is a demo, not m
 
 ## Agent and voice
 
-The kiosk uses a voice-first overlay: tap the mic, speak, and see the live transcript. It then shows
-the parsed items under **what I understood** with Looks right, Edit and Re-record. Typed input is the
-fallback. `/chat` remains a full chat page in both tracks.
+The kiosk uses a voice-only overlay: tap the mic, speak, and review the parsed items with images.
+**Looks good** auto-confirms with a 5-second circular countdown, **Edit order** applies the parsed
+items and opens the cart for manual changes, and **Retry** records again. There is no text input in this overlay. `/chat` remains a
+full chat page in both tracks.
 
 - `POST /agent/chat` accepts `{sessionId, message, confirm?, orderId?}`.
 - Taglish preprocessing handles Filipino numbers, aliases, notes and filler words.
@@ -531,7 +532,7 @@ The shared POS keeps a `localStorage` queue when the API is unreachable.
 7. POS cash payment → receipt.
 8. Admin create/archive menu item.
 9. Staff create → role change → password reset → sign in.
-10. Kiosk AI full-screen takeover and same-cart update.
+10. Kiosk voice preview, Looks good, and same-cart update.
 
 ```bash
 pnpm --filter conventional db:migrate

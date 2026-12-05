@@ -196,17 +196,38 @@ test("manager creates staff, changes role and resets password", async ({ page })
 });
 
 
-test("kiosk AI takes over the screen and uses the same cart", async ({ page }) => {
+test("kiosk voice AI previews and adds to the same cart", async ({ page }) => {
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      lang = "";
+      continuous = false;
+      interimResults = true;
+      onresult: ((event: unknown) => void) | null = null;
+      onerror: ((event: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          this.onresult?.({
+            resultIndex: 0,
+            results: [{ isFinal: true, 0: { transcript: "1 Yumburger" } }],
+          });
+        }, 50);
+      }
+      stop() {}
+      abort() {}
+    }
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeRecognition;
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FakeRecognition;
+  });
+
   await page.goto("/kiosk");
   await page.getByRole("button", { name: "Open Jollibee AI" }).click();
-  await expect(page.getByRole("heading", { name: "Jollibee AI", exact: true })).toBeVisible();
-  await page.getByLabel("Type your order").fill("1 Yumburger");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("What I understood")).toBeVisible();
+  await page.getByRole("button", { name: "Start speaking" }).click();
   await expect(page.getByText("1 × Yumburger")).toBeVisible();
-  await page.getByRole("button", { name: "Looks right" }).click();
-  await expect(page.getByText("added 1 x Yumburger")).toBeVisible();
-  await page.getByRole("button", { name: "Close assistant" }).click();
+  await expect(page.getByRole("heading", { name: "Jollibee AI", exact: true })).toHaveCount(0, {
+    timeout: 8000,
+  });
+  await expect(page.getByRole("button", { name: "Open cart" })).toBeEnabled();
   await page.getByRole("button", { name: "Open cart" }).click();
   await expect(page.locator("aside").getByText("Yumburger", { exact: true })).toBeVisible();
 });

@@ -263,6 +263,7 @@ export function KioskApp({
           api={api}
           sessionId={cart.sessionId}
           cart={cart}
+          menu={menu}
           voice={voice}
           onCart={setCart}
           onOrder={(order, token) => {
@@ -272,6 +273,10 @@ export function KioskApp({
               token: token ?? "",
               tokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
             });
+          }}
+          onEditOrder={() => {
+            setShowAI(false);
+            setShowCart(true);
           }}
           onClose={() => setShowAI(false)}
         />
