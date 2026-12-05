@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     git_commit: str = "local"
     cors_origins: str = "http://localhost:3000"
+    business_timezone: str = "Asia/Manila"
+    cart_ttl_hours: int = 2
+    event_bus_name: str = "kiosk-events"
+    order_token_secret: str = "local-dev-secret-change-me"  # noqa: S105 - local only
+    order_token_ttl_hours: int = 168
 
     @property
     def cors_origin_list(self) -> list[str]:

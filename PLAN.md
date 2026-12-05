@@ -1,6 +1,6 @@
 # PLAN: AWS-native Voice Kiosk & Restaurant Ordering System
 
-**Status:** approved 4 Dec 2026. Implementing Phase 0.
+**Status:** approved 4 Dec 2026. Phase 0 complete. Phase 1 code complete; quiz pending before phase 2.
 **Baseline:** `v1-openai` at `01c11c6` (see `docs/audit-v1.md`).
 **Working branch:** `v2-aws-rebuild`.
 
@@ -678,7 +678,7 @@ local stack that runs the demo.
 | 1.4 | Server-owned cart: add/update/remove/clear, merge, option validation, availability, reprice on read | Identical lines merge; invalid options/unavailable items rejected; concurrent updates do not corrupt; cart totals always server-computed |
 | 1.5 | Order state machine, guards, roles, cancellation/void, order number counter, idempotent creation | Transition matrix test; 100% branch coverage; Hypothesis finds no invalid state; same idempotency key → same order; different payload → 409; order numbers unique per branch/day |
 | 1.6 | REST API: menu, sessions, cart, orders, health; Pydantic schemas; error envelope; request ID; CORS; rate limits; OpenAPI | OpenAPI committed; generated TS types compile; 400/404/409/422 tested; public endpoints rate-limited; `GET /health` returns version/commit |
-| 1.7 | DynamoDB Streams → EventBridge; `order_stream` Lambda; event envelope; DLQ; idempotent consumer | Stream event appears on the bus exactly once logically (duplicates deduped); DLQ alarm configured; local integration test passes |
+| 1.7 | DynamoDB Streams → EventBridge: `order_stream` handler, event envelope, mapping, batching; CDK stream subscription/DLQ alarm wired with the realtime stack in phase 2 | Handler maps INSERT/MODIFY to `order.placed` / `order.status_changed` / `order.paid` / `order.refunded` / `order.voided`; event id dedupes; batching test passes; local integration test passes |
 | 1.8 | Tests, coverage, docs; `docs/learn/phase-1.md` + quiz | ≥90% line coverage; ruff/mypy/limits clean; learn doc has walkthrough, decisions, 8–10 interview Q&A, 50-branch talking point, quiz |
 
 **Demo at the end of phase 1:** `curl` creates an order from a seeded cart, twice with the same key,
@@ -696,7 +696,7 @@ gets the same order; invalid transitions are rejected; the BIR pricing test is s
 | 2.4 | POS: Cognito login, manual order, search, edit/cancel with approval, mark paid, sold-out toggle, statuses, audit | Cashier can create/edit; cancel after payment requires manager; sold-out item disappears from kiosk/phone; audit row exists |
 | 2.5 | KDS: station grouping, timers, bump, role guard, sound | Kitchen sees incoming orders by station; timer counts from placed; bump → ready updates board; no prices/PII |
 | 2.6 | Board: public, preparing/ready numbers, reconnect indicator, large type | Board updates <2 s; reconnect refetches snapshot; 100 numbers render without break; no PII |
-| 2.7 | Real-time: ADR (AppSync Events vs API GW WebSocket), AppSync Event API, channels/auth, publisher Lambda, client hook | Two browsers see the same update; snapshot+subscribe has no gap; backoff/reconnect tested; auth rejects wrong channel |
+| 2.7 | Real-time: ADR (AppSync Events vs API GW WebSocket), AppSync Event API, channels/auth, publisher Lambda, client hook; wire the DynamoDB stream to `order_stream` with a DLQ/alarm | Two browsers see the same update; snapshot+subscribe has no gap; backoff/reconnect tested; auth rejects wrong channel; a failed stream batch lands in the DLQ and alarms |
 | 2.8 | Playwright e2e: kiosk → POS → KDS ready → board; phone → board; offline/reconnect | E2E passes in CI with video/trace on failure; <3 min |
 | 2.9 | Learn doc + quiz | Walkthrough of real-time fan-out; decisions/trade-offs; interview Q&A; quiz |
 

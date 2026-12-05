@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -10,10 +11,19 @@ from boto3.dynamodb.table import TableResource
 from fastapi.testclient import TestClient
 from moto import mock_aws
 
+from kiosk.adapters.clock import FixedClock
+from kiosk.adapters.dynamodb.audit_repository import AuditRepository
+from kiosk.adapters.dynamodb.cart_repository import CartRepository
+from kiosk.adapters.dynamodb.counter_repository import CounterRepository
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
+from kiosk.adapters.dynamodb.order_repository import OrderRepository
 from kiosk.adapters.dynamodb.table import create_table_if_missing, get_table
+from kiosk.adapters.tokens import OrderTokenCodec
 from kiosk.config import get_settings
+from kiosk.domain.cart.service import CartService
 from kiosk.domain.menu.catalog import Catalog
+from kiosk.domain.orders.commands import OrderServiceConfig, OrderServiceDeps
+from kiosk.domain.orders.service import OrderService
 from kiosk.handlers.api import create_app
 
 TABLE_NAME = "kiosk-test"
@@ -63,3 +73,80 @@ def seeded(table: TableResource, catalog: Catalog) -> MenuRepository:
 def client(seeded: MenuRepository) -> Iterator[TestClient]:
     with TestClient(create_app()) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def now() -> datetime:
+    return datetime(2026, 12, 4, 3, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def clock(now: datetime) -> FixedClock:
+    return FixedClock(now)
+
+
+@pytest.fixture
+def tokens() -> OrderTokenCodec:
+    return OrderTokenCodec("test-secret-123")
+
+
+@pytest.fixture
+def cart_store(table: TableResource) -> CartRepository:
+    return CartRepository(table, BRANCH_ID)
+
+
+@pytest.fixture
+def order_store(table: TableResource) -> OrderRepository:
+    return OrderRepository(table, BRANCH_ID)
+
+
+@pytest.fixture
+def counter(table: TableResource) -> CounterRepository:
+    return CounterRepository(table, BRANCH_ID)
+
+
+@pytest.fixture
+def audit(table: TableResource) -> AuditRepository:
+    return AuditRepository(table, BRANCH_ID)
+
+
+@pytest.fixture
+def cart_service(
+    cart_store: CartRepository,
+    catalog: Catalog,
+    clock: FixedClock,
+) -> CartService:
+    return CartService(cart_store, catalog, clock, BRANCH_ID, ttl_hours=2)
+
+
+@pytest.fixture
+def order_service(  # noqa: PLR0917
+    order_store: OrderRepository,
+    cart_store: CartRepository,
+    counter: CounterRepository,
+    audit: AuditRepository,
+    catalog: Catalog,
+    clock: FixedClock,
+    tokens: OrderTokenCodec,
+) -> OrderService:
+    return OrderService(
+        OrderServiceDeps(
+            orders=order_store,
+            carts=cart_store,
+            counter=counter,
+            audit=audit,
+            catalog=catalog,
+            clock=clock,
+            tokens=tokens,
+            config=OrderServiceConfig(
+                branch_id=BRANCH_ID,
+                timezone_name="Asia/Manila",
+                token_ttl_hours=24,
+            ),
+        )
+    )
+
+
+@pytest.fixture
+def empty_cart_session(cart_service: CartService) -> object:
+    return cart_service.create_session()

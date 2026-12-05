@@ -1,0 +1,119 @@
+"""HTTP request/response models. Domain models stay free of transport concerns."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import Field
+
+from kiosk.domain.base import CamelModel
+from kiosk.domain.cart.models import Cart
+from kiosk.domain.discounts import DiscountGrant
+from kiosk.domain.orders.models import (
+    Order,
+    OrderEvent,
+    OrderSource,
+    OrderStatus,
+    OrderType,
+    PaymentStatus,
+)
+from kiosk.domain.pricing import PriceBreakdown
+
+
+class SessionResponse(CamelModel):
+    session_id: str
+    branch_id: str
+    expires_at: datetime
+
+
+class CartLineRequest(CamelModel):
+    item_id: str
+    quantity: int = Field(ge=1, le=99)
+    option_ids: list[str] = Field(default_factory=list)
+    notes: str | None = Field(default=None, max_length=200)
+
+
+class CartLinePatch(CamelModel):
+    quantity: int | None = Field(default=None, ge=1, le=99)
+    option_ids: list[str] | None = None
+    notes: str | None = Field(default=None, max_length=200)
+
+
+class CartView(CamelModel):
+    session_id: str
+    branch_id: str
+    version: int
+    expires_at: datetime
+    pricing: PriceBreakdown
+
+    @classmethod
+    def from_cart(cls, cart: Cart, pricing: PriceBreakdown) -> CartView:
+        return cls(
+            session_id=cart.session_id,
+            branch_id=cart.branch_id,
+            version=cart.version,
+            expires_at=cart.expires_at,
+            pricing=pricing,
+        )
+
+
+class OrderCreateRequest(CamelModel):
+    session_id: str
+    order_type: OrderType
+    source: OrderSource = OrderSource.KIOSK
+    table_id: str | None = Field(default=None, max_length=40)
+    discount: DiscountGrant | None = None
+
+
+class OrderView(CamelModel):
+    order_id: str
+    order_number: int
+    order_number_display: str
+    branch_id: str
+    status: OrderStatus
+    payment_status: PaymentStatus
+    order_type: OrderType
+    source: OrderSource
+    table_id: str | None
+    pricing: PriceBreakdown
+    pay_later_allowed: bool
+    cancel_reason: str | None
+    created_at: datetime
+    updated_at: datetime
+    version: int
+
+    @classmethod
+    def from_order(cls, order: Order) -> OrderView:
+        return cls(
+            order_id=order.order_id,
+            order_number=order.order_number,
+            order_number_display=order.order_number_display,
+            branch_id=order.branch_id,
+            status=order.status,
+            payment_status=order.payment_status,
+            order_type=order.order_type,
+            source=order.source,
+            table_id=order.table_id,
+            pricing=order.pricing,
+            pay_later_allowed=order.pay_later_allowed,
+            cancel_reason=order.cancel_reason,
+            created_at=order.created_at,
+            updated_at=order.updated_at,
+            version=order.version,
+        )
+
+
+class OrderCreatedResponse(CamelModel):
+    order: OrderView
+    token: str
+    token_expires_at: datetime
+
+
+class TransitionRequest(CamelModel):
+    event: OrderEvent
+    expected_version: int = Field(ge=1)
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class TransitionResponse(CamelModel):
+    order: OrderView

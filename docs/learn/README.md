@@ -17,7 +17,7 @@ Each `phase-N.md` contains:
 | Phase | Document | Quiz |
 |---|---|---|
 | 0 | [`phase-0.md`](./phase-0.md) | no quiz (foundations) |
-| 1 | `phase-1.md` | pending |
+| 1 | [`phase-1.md`](./phase-1.md) | **awaiting your answers** |
 | 2 | `phase-2.md` | pending |
 | 3 | `phase-3.md` | pending |
 | 4 | `phase-4.md` | pending |
