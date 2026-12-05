@@ -40,28 +40,27 @@ The repo also carries the v1 audit, the rebuild plan and deterministic text/voic
 
 ## Screenshots
 
-Captured from the conventional track; the serverless app renders the same shared UI. Menu images
-are vendored under `apps/*/public/menu`, so demos do not depend on the original hotlink source.
+Captured from the conventional track; the serverless app renders the same shared UI. The kiosk uses a
+portrait 1080×1920 layout. Menu images are vendored under `apps/*/public/menu`, so demos do not depend
+on the original hotlink source.
 
-| Kiosk | POS |
-| --- | --- |
-| ![Kiosk ordering screen](docs/assets/kiosk.jpg) | ![POS counter queue](docs/assets/pos.jpg) |
+<p align="center">
+  <img src="docs/assets/kiosk.jpg" alt="Vertical kiosk ordering screen" width="360">
+  <br>
+  <sub><strong>Kiosk</strong> · portrait layout, menu, cart and checkout</sub>
+</p>
 
-| Kitchen display | Public board |
-| --- | --- |
-| ![Kitchen display](docs/assets/kitchen.jpg) | ![Public order board](docs/assets/board.jpg) |
+| POS | Kitchen display | Public board |
+| --- | --- | --- |
+| ![POS counter queue](docs/assets/pos.jpg) | ![Kitchen display](docs/assets/kitchen.jpg) | ![Public order board](docs/assets/board.jpg) |
 
-| Taglish agent | Order status |
-| --- | --- |
-| ![Taglish ordering agent](docs/assets/chat.jpg) | ![Order status and receipt](docs/assets/status.jpg) |
+| Taglish agent | Order status | Admin menu |
+| --- | --- | --- |
+| ![Taglish ordering agent](docs/assets/chat.jpg) | ![Order status and receipt](docs/assets/status.jpg) | ![Admin menu](docs/assets/admin.jpg) |
 
-| Admin menu | Daily report |
-| --- | --- |
-| ![Admin menu](docs/assets/admin.jpg) | ![Daily sales report](docs/assets/reports.jpg) |
-
-| Shifts and X/Z | Staff sign-in |
-| --- | --- |
-| ![Shifts and cash](docs/assets/shifts.jpg) | ![Staff sign-in](docs/assets/login.jpg) |
+| Daily report | Shifts and X/Z | Staff sign-in |
+| --- | --- | --- |
+| ![Daily sales report](docs/assets/reports.jpg) | ![Shifts and cash](docs/assets/shifts.jpg) | ![Staff sign-in](docs/assets/login.jpg) |
 
 ## Architecture
 
