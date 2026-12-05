@@ -18,10 +18,12 @@ from kiosk.adapters.dynamodb.counter_repository import CounterRepository
 from kiosk.adapters.dynamodb.menu_repository import MenuRepository
 from kiosk.adapters.dynamodb.order_repository import OrderRepository
 from kiosk.adapters.dynamodb.table import create_table_if_missing, get_table
+from kiosk.adapters.events_bus import InMemoryEventPublisher
 from kiosk.adapters.tokens import OrderTokenCodec
 from kiosk.config import get_settings
 from kiosk.domain.cart.service import CartService
 from kiosk.domain.menu.catalog import Catalog
+from kiosk.domain.notifications import FakeSmsProvider
 from kiosk.domain.orders.commands import OrderServiceConfig, OrderServiceDeps
 from kiosk.domain.orders.service import OrderService
 from kiosk.handlers.api import create_app
@@ -138,6 +140,8 @@ def order_service(  # noqa: PLR0917
             catalog=catalog,
             clock=clock,
             tokens=tokens,
+            sms=FakeSmsProvider(),
+            publisher=InMemoryEventPublisher(),
             config=OrderServiceConfig(
                 branch_id=BRANCH_ID,
                 timezone_name="Asia/Manila",

@@ -35,8 +35,11 @@ class Settings(BaseSettings):
     business_timezone: str = "Asia/Manila"
     cart_ttl_hours: int = 2
     event_bus_name: str = "kiosk-events"
+    payments_fake_enabled: bool = True
     order_token_secret: str = "local-dev-secret-change-me"  # noqa: S105 - local only
     order_token_ttl_hours: int = 168
+    auth_secret: str = "local-auth-secret-change-me"  # noqa: S105 - local only
+    auth_required: bool = False
 
     @property
     def cors_origin_list(self) -> list[str]:

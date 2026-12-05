@@ -7,8 +7,10 @@ import pytest
 from kiosk.adapters.clock import FixedClock
 from kiosk.adapters.dynamodb.audit_repository import AuditRepository
 from kiosk.domain.cart.service import CartService
+from kiosk.domain.discounts import DiscountGrant, DiscountType
 from kiosk.domain.errors import (
     ConflictError,
+    ForbiddenError,
     NotFoundError,
     UnauthorizedError,
     ValidationError,
@@ -23,6 +25,7 @@ from kiosk.domain.orders.models import (
 )
 from kiosk.domain.orders.service import OrderService
 from kiosk.domain.orders.state_machine import Role, TransitionError
+from kiosk.domain.payments import PaymentMethod, PaymentTender
 from tests.factories import make_actor
 
 
@@ -230,3 +233,116 @@ def test_listing_and_number_lookup(
     found = order_service.get_by_number(order.order_number)
     assert found is not None and found.order_id == order.order_id
     assert order_service.get_by_number(999) is None
+
+
+def test_apply_discount_and_counter_payment(
+    order_service: OrderService,
+    cart_service: CartService,
+    empty_cart_session: object,
+) -> None:
+    order = _ready_order(order_service, cart_service, empty_cart_session.session_id)  # type: ignore[attr-defined]
+    discount = DiscountGrant(
+        type=DiscountType.SENIOR,
+        id_number="SC-123",
+        name="Lola",
+    )
+    discounted = order_service.apply_discount(
+        order_id=order.order_id,
+        discount=discount,
+        actor=make_actor(Role.CASHIER),
+        expected_version=order.version,
+    )
+    assert discounted.discount == discount
+    assert discounted.pricing.total == 6071
+    paid = order_service.record_payment(
+        order_id=order.order_id,
+        tenders=[
+            PaymentTender(
+                method=PaymentMethod.CASH,
+                amount=discounted.pricing.total,
+                tendered=discounted.pricing.total + 1000,
+            )
+        ],
+        actor=make_actor(Role.CASHIER),
+        expected_version=discounted.version,
+    )
+    assert paid.payment_status is PaymentStatus.PAID
+    assert paid.payments[0].change == 1000
+    with pytest.raises(ConflictError):
+        order_service.record_payment(
+            order_id=order.order_id,
+            tenders=[PaymentTender(method=PaymentMethod.CASH, amount=1)],
+            actor=make_actor(Role.CASHIER),
+            expected_version=paid.version,
+        )
+
+
+def test_payment_validation_and_role_guards(
+    order_service: OrderService,
+    cart_service: CartService,
+    empty_cart_session: object,
+) -> None:
+    order = _ready_order(order_service, cart_service, empty_cart_session.session_id)  # type: ignore[attr-defined]
+    with pytest.raises(ValidationError):
+        order_service.record_payment(
+            order_id=order.order_id,
+            tenders=[PaymentTender(method=PaymentMethod.CASH, amount=1)],
+            actor=make_actor(Role.CASHIER),
+            expected_version=order.version,
+        )
+    with pytest.raises(ForbiddenError):
+        order_service.apply_discount(
+            order_id=order.order_id,
+            discount=DiscountGrant(type=DiscountType.SENIOR, id_number="1", name="Lola"),
+            actor=make_actor(Role.KITCHEN),
+            expected_version=order.version,
+        )
+    cancelled = order_service.transition(
+        order_id=order.order_id,
+        event=OrderEvent.CANCEL,
+        actor=make_actor(Role.CASHIER),
+        expected_version=order.version,
+    )
+    with pytest.raises(ForbiddenError):
+        order_service.record_payment(
+            order_id=order.order_id,
+            tenders=[PaymentTender(method=PaymentMethod.CASH, amount=order.pricing.total)],
+            actor=make_actor(Role.CASHIER),
+            expected_version=cancelled.version,
+        )
+
+
+def test_ready_sends_sms_when_consented(
+    order_service: OrderService,
+    cart_service: CartService,
+    empty_cart_session: object,
+) -> None:
+    cart_service.add_line(empty_cart_session.session_id, "1-pc-chickenjoy", 1)  # type: ignore[attr-defined]
+    order = order_service.create_from_cart(
+        _command(
+            empty_cart_session.session_id,  # type: ignore[attr-defined]
+            customer_phone="+639171234567",
+            sms_consent=True,
+        )
+    )
+    paid = order_service.transition(
+        order_id=order.order_id,
+        event=OrderEvent.PAY,
+        actor=make_actor(Role.CASHIER),
+        expected_version=order.version,
+    )
+    preparing = order_service.transition(
+        order_id=order.order_id,
+        event=OrderEvent.START_PREPARING,
+        actor=make_actor(Role.KITCHEN),
+        expected_version=paid.version,
+    )
+    ready = order_service.transition(
+        order_id=order.order_id,
+        event=OrderEvent.MARK_READY,
+        actor=make_actor(Role.KITCHEN),
+        expected_version=preparing.version,
+    )
+    assert ready.notifications[0].status == "sent"
+    assert ready.notifications[0].to_masked == "••••4567"
+    assert "ready for pickup" in ready.notifications[0].message

@@ -1,11 +1,10 @@
-import { SurfacePage } from "@/components/ui/SurfacePage";
+"use client";
+
+import { KdsApp } from "@kiosk/pos";
+
+import { posApi } from "@/lib/client/pos-api";
+import { realtime } from "@/lib/client/realtime";
 
 export default function KitchenPage() {
-  return (
-    <SurfacePage
-      kicker="Kitchen display"
-      title="The queue, by station."
-      description="Incoming orders grouped by station, elapsed timers, and a one-tap bump to ready. Staff-only."
-    />
-  );
+  return <KdsApp api={posApi} realtime={realtime} />;
 }

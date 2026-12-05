@@ -8,12 +8,20 @@ from kiosk.adapters.clock import business_date
 from kiosk.adapters.ids import hash_payload, hash_value, order_id_for
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.discounts import DiscountGrant
-from kiosk.domain.errors import ConflictError, NotFoundError, ValidationError
+from kiosk.domain.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from kiosk.domain.orders.audit import AuditRecord
 from kiosk.domain.orders.commands import CreateOrder, OrderServiceDeps
-from kiosk.domain.orders.models import Order, OrderEvent, OrderSource, OrderStatus, OrderType
-from kiosk.domain.orders.state_machine import Actor, apply_event
-from kiosk.domain.pricing import price_cart
+from kiosk.domain.orders.models import (
+    Order,
+    OrderEvent,
+    OrderSource,
+    OrderStatus,
+    OrderType,
+    PaymentStatus,
+)
+from kiosk.domain.orders.state_machine import Actor, Role, apply_event
+from kiosk.domain.payments import PaymentTender, build_payments
+from kiosk.domain.pricing import price_cart, price_priced_lines
 
 
 class OrderService:
@@ -27,6 +35,8 @@ class OrderService:
         self._catalog = deps.catalog
         self._clock = deps.clock
         self._tokens = deps.tokens
+        self._sms = deps.sms
+        self._publisher = deps.publisher
         self._branch_id = deps.config.branch_id
         self._timezone = deps.config.timezone_name
         self._token_ttl_hours = deps.config.token_ttl_hours
@@ -101,6 +111,8 @@ class OrderService:
             pricing=breakdown,
             discount=command.discount,
             pay_later_allowed=command.pay_later_allowed,
+            customer_phone=command.customer_phone,
+            sms_consent=command.sms_consent,
             created_at=now,
             updated_at=now,
             version=1,
@@ -127,6 +139,7 @@ class OrderService:
                 to_status=OrderStatus.PLACED.value,
             )
         )
+        self._publish(order, "order.placed")
         return order
 
     def get(self, order_id: str) -> Order:
@@ -152,6 +165,20 @@ class OrderService:
             return current
         now = self._now()
         updated = updated.model_copy(update={"version": current.version + 1, "updated_at": now})
+        if (
+            updated.status is OrderStatus.READY
+            and current.status is not OrderStatus.READY
+            and updated.sms_consent
+            and updated.customer_phone
+        ):
+            notification = self._sms.send(
+                updated.customer_phone,
+                f"Order #{updated.order_number_display} is ready for pickup at Kubo Kitchen.",
+                now,
+            )
+            updated = updated.model_copy(
+                update={"notifications": [*updated.notifications, notification]}
+            )
         self._orders.save(updated, current.version)
         self._audit.record(
             AuditRecord(
@@ -166,7 +193,104 @@ class OrderService:
                 reason=reason,
             )
         )
+        self._publish(updated, "order.status_changed")
         return updated
+
+    def apply_discount(
+        self,
+        *,
+        order_id: str,
+        discount: DiscountGrant,
+        actor: Actor,
+        expected_version: int,
+    ) -> Order:
+        if actor.role not in {Role.CASHIER, Role.MANAGER}:
+            raise ForbiddenError("cashier or manager only")
+        current = self.get(order_id)
+        if current.version != expected_version:
+            raise ConflictError("Order changed; reload and retry")
+        if current.payment_status is not PaymentStatus.UNPAID:
+            raise ConflictError("Discount must be applied before payment")
+        if current.status is OrderStatus.CANCELLED:
+            raise ForbiddenError("Cannot discount a cancelled order")
+        now = self._now()
+        pricing = price_priced_lines(current.pricing.lines, discount)
+        updated = current.model_copy(
+            update={
+                "discount": discount,
+                "pricing": pricing,
+                "version": current.version + 1,
+                "updated_at": now,
+            }
+        )
+        self._orders.save(updated, current.version)
+        self._audit.record(
+            AuditRecord(
+                order_id=order_id,
+                business_date=current.business_date,
+                event="order.discount_applied",
+                actor_id=actor.id,
+                actor_role=actor.role.value,
+                occurred_at=now,
+                from_status=current.status.value,
+                to_status=updated.status.value,
+                reason=f"{discount.type.value} discount applied",
+            )
+        )
+        self._publish(updated, "order.discount_applied")
+        return updated
+
+    def record_payment(
+        self,
+        *,
+        order_id: str,
+        tenders: list[PaymentTender],
+        actor: Actor,
+        expected_version: int,
+    ) -> Order:
+        current = self.get(order_id)
+        if current.version != expected_version:
+            raise ConflictError("Order changed; reload and retry")
+        if current.payment_status is not PaymentStatus.UNPAID:
+            raise ConflictError("Order is already paid")
+        now = self._now()
+        paid = apply_event(current, OrderEvent.PAY, actor)
+        payments = build_payments(tenders, current.pricing.total, now)
+        updated = paid.model_copy(
+            update={
+                "payments": [*current.payments, *payments],
+                "version": current.version + 1,
+                "updated_at": now,
+            }
+        )
+        self._orders.save(updated, current.version)
+        self._audit.record(
+            AuditRecord(
+                order_id=order_id,
+                business_date=current.business_date,
+                event="order.paid",
+                actor_id=actor.id,
+                actor_role=actor.role.value,
+                occurred_at=now,
+                from_status=current.status.value,
+                to_status=updated.status.value,
+                reason="counter payment",
+            )
+        )
+        self._publish(updated, "order.paid")
+        return updated
+
+    def _publish(self, order: Order, event_type: str) -> None:
+        self._publisher.publish(
+            {
+                "type": event_type,
+                "orderId": order.order_id,
+                "branchId": order.branch_id,
+                "status": order.status.value,
+                "paymentStatus": order.payment_status.value,
+                "version": order.version,
+            }
+        )
 
     def issue_token(self, order: Order) -> tuple[str, datetime]:
         return self._tokens.issue(order.order_id, self._now(), self._token_ttl_hours)
@@ -176,6 +300,15 @@ class OrderService:
 
     def list_by_status(self, status: OrderStatus, limit: int = 50) -> list[Order]:
         return self._orders.list_by_status(status.value, limit)
+
+    def list_by_statuses(self, statuses: list[OrderStatus], limit: int = 50) -> list[Order]:
+        found: list[Order] = []
+        for status in statuses:
+            found.extend(self._orders.list_by_status(status.value, limit))
+        return sorted(found, key=lambda order: order.created_at)
+
+    def list_by_day(self, business_date: str) -> list[Order]:
+        return self._orders.list_by_day(business_date)
 
     def get_by_number(self, order_number: int) -> Order | None:
         day = business_date(self._now(), self._timezone)

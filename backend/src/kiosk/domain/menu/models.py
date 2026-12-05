@@ -26,6 +26,12 @@ class OptionGroup(CamelModel):
     options: list[Option] = Field(default_factory=list)
 
 
+class AvailabilitySchedule(CamelModel):
+    days: list[int] = Field(default_factory=list)
+    start_minute: int = Field(default=0, ge=0, le=1439)
+    end_minute: int = Field(default=0, ge=0, le=1439)
+
+
 class Category(CamelModel):
     id: str
     name: str
@@ -41,11 +47,13 @@ class MenuItem(CamelModel):
     price: int
     image: str | None = None
     available: bool = True
+    archived: bool = False
     sequence: int = 0
     option_group_ids: list[str] = Field(default_factory=list)
     aliases: list[str] = Field(default_factory=list)
     station: str = "counter"
     discount_eligible: bool = True
+    schedule: AvailabilitySchedule | None = None
 
 
 class Menu(CamelModel):

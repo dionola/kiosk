@@ -11,6 +11,7 @@ from kiosk.domain.discounts import DiscountGrant
 from kiosk.domain.errors import NotFoundError, ValidationError
 from kiosk.domain.menu.catalog import Catalog
 from kiosk.domain.menu.options import resolve_options
+from kiosk.domain.menu.schedule import is_within_schedule
 from kiosk.domain.ports import CartStore
 from kiosk.domain.pricing import PriceBreakdown, price_cart
 
@@ -25,12 +26,14 @@ class CartService:
         clock: Clock,
         branch_id: str,
         ttl_hours: int,
+        timezone_name: str = "Asia/Manila",
     ) -> None:
         self._store = store
         self._catalog = catalog
         self._clock = clock
         self._branch_id = branch_id
         self._ttl_hours = ttl_hours
+        self._timezone = timezone_name
 
     def create_session(self) -> Cart:
         now = self._clock.now()
@@ -68,6 +71,8 @@ class CartService:
             raise ValidationError("Menu item does not exist", itemId=item_id)
         if not item.available:
             raise ValidationError("Menu item is unavailable", itemId=item_id)
+        if not is_within_schedule(item.schedule, self._clock.now(), self._timezone):
+            raise ValidationError("Menu item is outside its availability window", itemId=item_id)
         options = resolve_options(item, self._catalog.menu.option_groups, option_ids)
         return [option.id for option in options]
 

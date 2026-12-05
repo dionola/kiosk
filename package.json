@@ -13,8 +13,15 @@
     "typecheck": "pnpm --filter web typecheck",
     "test": "pnpm --filter web test",
     "coverage": "pnpm --filter web coverage",
-    "e2e": "pnpm --filter web e2e",
+    "e2e": "playwright test",
     "infra:synth": "pnpm --filter infra synth",
-    "infra:test": "pnpm --filter infra test"
+    "infra:test": "pnpm --filter infra test",
+    "conventional:dev": "pnpm --filter conventional dev",
+    "conventional:test": "pnpm --filter conventional test",
+    "conventional:coverage": "pnpm --filter conventional coverage",
+    "conventional:build": "pnpm --filter conventional build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

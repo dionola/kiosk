@@ -1,7 +1,17 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  content: ["./app/**/*.{js,ts,jsx,tsx,mdx}", "./components/**/*.{js,ts,jsx,tsx,mdx}"],
+  content: [
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./components/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/ui/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/kiosk/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/pos/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/board/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/admin/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/status/src/**/*.{js,ts,jsx,tsx,mdx}",
+    "../../packages/receipt/src/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
   theme: {
     extend: {
       colors: {

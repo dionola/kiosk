@@ -1,11 +1,10 @@
-import { SurfacePage } from "@/components/ui/SurfacePage";
+"use client";
+
+import { BoardApp } from "@kiosk/board";
+
+import { boardApi } from "@/lib/client/board-api";
+import { realtime } from "@/lib/client/realtime";
 
 export default function BoardPage() {
-  return (
-    <SurfacePage
-      kicker="Order status board"
-      title="Preparing. Ready."
-      description="A public screen with order numbers only. No names, phones, or amounts. Updates in real time."
-    />
-  );
+  return <BoardApp api={boardApi} realtime={realtime} />;
 }

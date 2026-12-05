@@ -14,9 +14,25 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@kiosk/contracts": "workspace:*",
+    "@kiosk/ui": "workspace:*",
     "next": "15.5.15",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "@kiosk/kiosk": "workspace:*",
+    "@kiosk/pos": "workspace:*",
+    "@kiosk/board": "workspace:*",
+    "@kiosk/admin": "workspace:*",
+    "@kiosk/status": "workspace:*",
+    "@kiosk/receipt": "workspace:*",
+    "@kiosk/realtime": "workspace:*",
+    "@kiosk/reports": "workspace:*",
+    "@kiosk/agent": "workspace:*",
+    "@kiosk/voice": "workspace:*",
+    "@kiosk/shifts": "workspace:*",
+    "@kiosk/auth": "workspace:*",
+    "@kiosk/audit": "workspace:*",
+    "@kiosk/staff": "workspace:*"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

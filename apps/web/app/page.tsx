@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const surfaces = [
   { href: "/kiosk", label: "Kiosk", note: "Touch + optional Taglish voice" },
+  { href: "/chat", label: "Assistant", note: "Taglish text ordering agent" },
   { href: "/order", label: "Phone", note: "QR menu and order status" },
   { href: "/pos", label: "POS", note: "Staff orders, payments, sold-out" },
   { href: "/kitchen", label: "Kitchen", note: "Station queue and timers" },

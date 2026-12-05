@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
 
+from kiosk.domain.auth.models import StaffAccount
 from kiosk.domain.cart.models import Cart
 from kiosk.domain.orders.audit import AuditRecord
 from kiosk.domain.orders.models import Order
+from kiosk.domain.shifts.models import Shift
 
 
 class CartStore(Protocol):
@@ -27,6 +29,24 @@ class OrderStore(Protocol):
 
 class Counter(Protocol):
     def next_value(self, business_date: str, kind: str = "ORDER") -> int: ...
+
+
+class EventPublisher(Protocol):
+    def publish(self, event: dict[str, Any]) -> None: ...
+
+
+class StaffStore(Protocol):
+    def get_by_email(self, email: str) -> StaffAccount | None: ...
+    def put(self, account: StaffAccount) -> None: ...
+    def count(self) -> int: ...
+    def list(self) -> list[StaffAccount]: ...
+
+
+class ShiftStore(Protocol):
+    def get_current(self) -> Shift | None: ...
+    def open(self, shift: Shift) -> None: ...
+    def close(self, shift: Shift) -> None: ...
+    def get(self, shift_id: str) -> Shift | None: ...
 
 
 class AuditLog(Protocol):

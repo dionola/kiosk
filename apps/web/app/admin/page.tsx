@@ -1,11 +1,9 @@
-import { SurfacePage } from "@/components/ui/SurfacePage";
+"use client";
+
+import { AdminApp } from "@kiosk/admin";
+
+import { adminApi } from "@/lib/client/admin-api";
 
 export default function AdminPage() {
-  return (
-    <SurfacePage
-      kicker="Manager"
-      title="The menu is data."
-      description="Categories, items, images, modifiers, combos, availability schedules, sold-out states, discounts, staff, and reports."
-    />
-  );
+  return <AdminApp api={adminApi} />;
 }
