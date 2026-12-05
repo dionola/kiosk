@@ -111,6 +111,8 @@ export function KioskApp({
     );
   }
 
+  const itemCount = cart.pricing.lines.reduce((sum, line) => sum + line.quantity, 0);
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-4 p-4 lg:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-brand-red p-5 text-white shadow-lg">
@@ -122,7 +124,7 @@ export function KioskApp({
         </div>
         <div className="flex items-center gap-3">
           <span className="hidden text-sm font-semibold text-white/80 sm:block">
-            {cart.pricing.lines.reduce((sum, line) => sum + line.quantity, 0)} items
+            {itemCount} item{itemCount === 1 ? "" : "s"}
           </span>
           <span className="rounded-full bg-white px-4 py-2 text-lg font-black text-brand-red">
             {formatMoney(cart.pricing.total)}
@@ -136,8 +138,8 @@ export function KioskApp({
         </div>
       )}
 
-      <div className="grid flex-1 gap-4 lg:grid-cols-[1fr_360px]">
-        <section className="space-y-4">
+      <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <section className="min-w-0 space-y-4">
           <nav aria-label="Menu categories" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
             <CategoryButton
               active={categoryId === "all"}
@@ -155,7 +157,7 @@ export function KioskApp({
           </nav>
           <MenuGrid menu={menu} categoryId={categoryId} onSelect={setSelected} />
         </section>
-        <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]">
+        <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-10rem)]">
           <CartPanel
             cart={cart}
             orderType={orderType}
