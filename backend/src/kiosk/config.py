@@ -1,0 +1,50 @@
+"""Environment configuration. One place, validated at startup."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+AppEnv = Literal["local", "test", "dev", "prod"]
+
+
+class Settings(BaseSettings):
+    """Runtime settings loaded from environment variables (or .env locally)."""
+
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_env: AppEnv = "local"
+    aws_region: str = "ap-southeast-1"
+    dynamodb_endpoint_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("AWS_ENDPOINT_URL_DYNAMODB", "DYNAMODB_ENDPOINT_URL"),
+    )
+    kiosk_table_name: str = "kiosk-local"
+    branch_id: str = "demo"
+    menu_data_path: Path = Path(__file__).resolve().parents[2] / "data" / "menu.json"
+    log_level: str = "INFO"
+    git_commit: str = "local"
+    cors_origins: str = "http://localhost:3000"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """Split the comma-separated CORS allowlist."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def is_local(self) -> bool:
+        """True when running against emulators or fakes."""
+        return self.app_env in {"local", "test"}
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return the process-wide settings object."""
+    return Settings()

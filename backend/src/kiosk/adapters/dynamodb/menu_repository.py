@@ -1,0 +1,137 @@
+"""DynamoDB persistence for the branch menu."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from boto3.dynamodb.conditions import Key
+
+from kiosk.domain.menu.catalog import Catalog
+from kiosk.domain.menu.errors import MenuNotFoundError
+from kiosk.domain.menu.models import Category, Menu, MenuItem, OptionGroup
+
+MENU_META = "MENU_META"
+MENU_CATEGORY = "MENU_CATEGORY"
+MENU_OPTION_GROUP = "MENU_OPTION_GROUP"
+MENU_ITEM = "MENU_ITEM"
+
+
+def _with_keys(
+    pk: str,
+    sk: str,
+    entity: str,
+    branch_id: str,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    return {**payload, "PK": pk, "SK": sk, "entity": entity, "branchId": branch_id}
+
+
+class MenuRepository:
+    """Store the menu as branch-scoped DynamoDB items."""
+
+    def __init__(self, table: Any, branch_id: str) -> None:
+        self._table = table
+        self._branch_id = branch_id
+        self._pk = f"BRANCH#{branch_id}"
+
+    def put_menu(self, catalog: Catalog) -> int:
+        """Overwrite the branch menu with this snapshot. Returns item count."""
+        menu = catalog.menu
+        rows: list[dict[str, Any]] = [
+            _with_keys(
+                self._pk,
+                "MENU#META",
+                MENU_META,
+                self._branch_id,
+                {"version": menu.version, "currency": menu.currency},
+            )
+        ]
+        rows.extend(
+            _with_keys(
+                self._pk,
+                f"MENU#CAT#{category.id}",
+                MENU_CATEGORY,
+                self._branch_id,
+                category.model_dump(by_alias=True, exclude_none=True),
+            )
+            for category in menu.categories
+        )
+        rows.extend(
+            _with_keys(
+                self._pk,
+                f"MENU#OPT#{group.id}",
+                MENU_OPTION_GROUP,
+                self._branch_id,
+                group.model_dump(by_alias=True, exclude_none=True),
+            )
+            for group in menu.option_groups.values()
+        )
+        rows.extend(
+            _with_keys(
+                self._pk,
+                f"MENU#ITEM#{item.id}",
+                MENU_ITEM,
+                self._branch_id,
+                item.model_dump(by_alias=True, exclude_none=True),
+            )
+            for item in menu.items
+        )
+        with self._table.batch_writer() as batch:
+            for row in rows:
+                batch.put_item(Item=row)
+        return len(menu.items)
+
+    def _query_menu(self) -> list[dict[str, Any]]:
+        kwargs: dict[str, Any] = {
+            "KeyConditionExpression": Key("PK").eq(self._pk) & Key("SK").begins_with("MENU#"),
+        }
+        rows: list[dict[str, Any]] = []
+        while True:
+            response = self._table.query(**kwargs)
+            rows.extend(response.get("Items", []))
+            last_key = response.get("LastEvaluatedKey")
+            if not last_key:
+                return rows
+            kwargs["ExclusiveStartKey"] = last_key
+
+    def get_menu(self) -> Menu:
+        """Load and reassemble the branch menu."""
+        rows = self._query_menu()
+        meta = next((row for row in rows if row["entity"] == MENU_META), None)
+        if meta is None:
+            raise MenuNotFoundError(f"menu not found for branch {self._branch_id}")
+        categories = sorted(
+            (Category.model_validate(row) for row in rows if row["entity"] == MENU_CATEGORY),
+            key=lambda category: (category.sequence, category.name),
+        )
+        groups = [
+            OptionGroup.model_validate(row) for row in rows if row["entity"] == MENU_OPTION_GROUP
+        ]
+        items = sorted(
+            (MenuItem.model_validate(row) for row in rows if row["entity"] == MENU_ITEM),
+            key=lambda item: (item.sequence, item.name),
+        )
+        return Menu(
+            version=str(meta["version"]),
+            currency=str(meta.get("currency", "PHP")),
+            categories=categories,
+            option_groups={group.id: group for group in groups},
+            items=items,
+        )
+
+    def get_catalog(self) -> Catalog:
+        """Return the enriched catalog used by search and the agent."""
+        return Catalog.from_menu(self.get_menu())
+
+    def get_item(self, item_id: str) -> MenuItem | None:
+        """Load one item."""
+        response = self._table.get_item(Key={"PK": self._pk, "SK": f"MENU#ITEM#{item_id}"})
+        row = response.get("Item")
+        return MenuItem.model_validate(row) if row else None
+
+    def delete_menu(self) -> None:
+        """Remove all menu rows for the branch (seed/reset and tests)."""
+        rows = self._query_menu()
+        with self._table.batch_writer() as batch:
+            for row in rows:
+                batch.delete_item(Key={"PK": row["PK"], "SK": row["SK"]})
