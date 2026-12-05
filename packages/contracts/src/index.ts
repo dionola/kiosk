@@ -331,7 +331,16 @@ export interface AgentChatInput {
   sessionId: string;
   message: string;
   confirm?: boolean;
+  preview?: boolean;
   orderId?: string | null;
+}
+
+export interface AgentPreviewItem {
+  action: "add" | "remove";
+  itemId: string;
+  name: string;
+  quantity: number;
+  notes: string | null;
 }
 
 export interface AgentReply {
@@ -342,6 +351,7 @@ export interface AgentReply {
   needsConfirmation: boolean;
   order: OrderView | null;
   orderToken: string | null;
+  preview?: AgentPreviewItem[];
 }
 
 export interface DailyReport {

@@ -188,7 +188,16 @@ class AgentChatRequest(CamelModel):
     session_id: str
     message: str = Field(min_length=1, max_length=500)
     confirm: bool = False
+    preview: bool = False
     order_id: str | None = None
+
+
+class AgentPreviewItem(CamelModel):
+    action: str
+    item_id: str
+    name: str
+    quantity: int
+    notes: str | None = None
 
 
 class AgentReply(CamelModel):
@@ -199,6 +208,7 @@ class AgentReply(CamelModel):
     needs_confirmation: bool = False
     order: OrderView | None = None
     order_token: str | None = None
+    preview: list[AgentPreviewItem] = Field(default_factory=list)
 
 
 class OpenShiftRequest(CamelModel):

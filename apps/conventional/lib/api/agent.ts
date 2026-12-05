@@ -1,4 +1,11 @@
-import type { AgentChatInput, AgentReply, CartView, Menu, OrderView } from "@kiosk/contracts";
+import type {
+  AgentChatInput,
+  AgentPreviewItem,
+  AgentReply,
+  CartView,
+  Menu,
+  OrderView,
+} from "@kiosk/contracts";
 
 import { addLine, cartChoices, getCart, removeLine } from "./cart";
 import { loadMenu } from "./menu";
@@ -145,6 +152,58 @@ function finalReply(state: ChatState): AgentReply {
   return reply(`${summary}. Total: ${PESO.format(state.cart.pricing.total / 100)}.`, state);
 }
 
+function previewFor(action: AgentAction, state: ChatState): AgentPreviewItem | null {
+  if (action.kind !== "add" && action.kind !== "remove") return null;
+  return {
+    action: action.kind,
+    itemId: action.itemId,
+    name: state.nameOf(action.itemId),
+    quantity: action.kind === "add" ? action.quantity : 0,
+    notes: action.kind === "add" ? action.notes : null,
+  };
+}
+
+function previewControl(
+  action: AgentAction,
+  state: ChatState,
+  preview: AgentPreviewItem[],
+): AgentReply | null {
+  if (action.kind === "clarify") {
+    return reply(`Which one do you mean by "${action.query}"?`, state, {
+      clarification: action.options,
+      preview,
+    });
+  }
+  if (action.kind === "unknown") {
+    const names = action.suggestions.map((item) => item.name).join(", ");
+    return reply(`I couldn't find "${action.query}". Popular picks: ${names}.`, state, { preview });
+  }
+  if (action.kind === "checkout") return reply("Ready to place the order?", state, { preview });
+  if (action.kind === "status") return reply("Checking that order…", state, { preview });
+  return null;
+}
+
+function previewReply(actions: AgentAction[], state: ChatState): AgentReply {
+  const preview: AgentPreviewItem[] = [];
+  for (const action of actions) {
+    const control = previewControl(action, state, preview);
+    if (control) return control;
+    const item = previewFor(action, state);
+    if (item) preview.push(item);
+  }
+  if (preview.length === 0) {
+    return reply("I didn't catch an item. Try again or edit your order.", state);
+  }
+  const parts = preview.map((item) =>
+    item.action === "add" ? `${item.quantity} x ${item.name}` : `remove ${item.name}`,
+  );
+  return reply(`I heard ${parts.join(", ")}. Does that look right?`, state, { preview });
+}
+
+function chatOptions(input: AgentChatInput): { orderId: string | null; confirm: boolean } {
+  return { orderId: input.orderId ?? null, confirm: input.confirm ?? false };
+}
+
 export async function agentChat(input: AgentChatInput): Promise<AgentReply> {
   const menu = await loadMenu();
   const state: ChatState = {
@@ -153,8 +212,10 @@ export async function agentChat(input: AgentChatInput): Promise<AgentReply> {
     cart: await recoverCart(input.sessionId, null),
     nameOf: (itemId: string) => menu.items.find((item) => item.id === itemId)?.name ?? itemId,
   };
-  const options = { orderId: input.orderId ?? null, confirm: input.confirm ?? false };
-  for (const action of plan(input.message, menu)) {
+  const actions = plan(input.message, menu);
+  if (input.preview) return previewReply(actions, state);
+  const options = chatOptions(input);
+  for (const action of actions) {
     const control = await nonMutationReply(state, action, options);
     if (control) return control;
     await mutate(state, action);

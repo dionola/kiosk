@@ -27,6 +27,15 @@ from kiosk.domain.pricing import PriceBreakdown
 
 
 @dataclass
+class PreviewItem:
+    action: str
+    item_id: str
+    name: str
+    quantity: int
+    notes: str | None = None
+
+
+@dataclass
 class AgentOutcome:
     message: str
     mutations: list[str] = field(default_factory=list)
@@ -34,6 +43,7 @@ class AgentOutcome:
     needs_confirmation: bool = False
     order: Order | None = None
     order_token: str | None = None
+    preview: list[PreviewItem] = field(default_factory=list)
 
 
 def _peso(amount: int) -> str:
@@ -178,16 +188,79 @@ class AgentService:
         summary = ", ".join(mutations) if mutations else "Your cart is unchanged"
         return AgentOutcome(message=f"{summary}. Total: {_peso(total)}.", mutations=mutations)
 
+    def _preview_item(self, action: Action) -> PreviewItem | None:
+        if isinstance(action, AddItem):
+            item = self._catalog.get_item(action.item_id)
+            return PreviewItem(
+                action="add",
+                item_id=action.item_id,
+                name=item.name if item else action.item_id,
+                quantity=action.quantity,
+                notes=action.notes,
+            )
+        if isinstance(action, RemoveItem):
+            item = self._catalog.get_item(action.item_id)
+            return PreviewItem(
+                action="remove",
+                item_id=action.item_id,
+                name=item.name if item else action.item_id,
+                quantity=0,
+            )
+        return None
+
+    def _preview_control(self, action: Action, items: list[PreviewItem]) -> AgentOutcome | None:
+        if isinstance(action, Clarify):
+            return AgentOutcome(
+                message=f'Which one do you mean by "{action.query}"?',
+                clarification=action.options,
+                preview=items,
+            )
+        if isinstance(action, Unknown):
+            names = ", ".join(suggestion.name for suggestion in action.suggestions)
+            return AgentOutcome(
+                message=f'I couldn\'t find "{action.query}". Popular picks: {names}.',
+                preview=items,
+            )
+        if isinstance(action, Checkout):
+            return AgentOutcome(message="Ready to place the order?", preview=items)
+        if isinstance(action, OrderStatus):
+            return AgentOutcome(message="Checking that order…", preview=items)
+        return None
+
+    def _preview(self, actions: list[Action]) -> AgentOutcome:
+        items: list[PreviewItem] = []
+        for action in actions:
+            control = self._preview_control(action, items)
+            if control is not None:
+                return control
+            item = self._preview_item(action)
+            if item is not None:
+                items.append(item)
+        if not items:
+            return AgentOutcome(message="I didn't catch an item. Try again or edit your order.")
+        parts = [
+            f"{item.quantity} x {item.name}" if item.action == "add" else f"remove {item.name}"
+            for item in items
+        ]
+        return AgentOutcome(
+            message=f"I heard {', '.join(parts)}. Does that look right?",
+            preview=items,
+        )
+
     def handle(
         self,
         *,
         session_id: str,
         message: str,
         confirm: bool = False,
+        preview: bool = False,
         order_id: str | None = None,
     ) -> AgentOutcome:
+        actions = plan(message, self._catalog)
+        if preview:
+            return self._preview(actions)
         mutations: list[str] = []
-        for action in plan(message, self._catalog):
+        for action in actions:
             control = self._control(
                 action, session_id=session_id, confirm=confirm, order_id=order_id
             )

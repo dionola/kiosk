@@ -102,6 +102,7 @@ export const agentChatSchema = z.object({
   sessionId: z.string().min(1),
   message: z.string().min(1).max(500),
   confirm: z.boolean().optional(),
+  preview: z.boolean().optional(),
   orderId: z.string().max(120).nullable().optional(),
 });
 

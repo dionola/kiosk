@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from kiosk.api.deps import get_agent_service
-from kiosk.api.schemas import AgentChatRequest, AgentReply, CartView, OrderView
+from kiosk.api.schemas import AgentChatRequest, AgentPreviewItem, AgentReply, CartView, OrderView
 from kiosk.domain.agent.service import AgentService
 from kiosk.domain.errors import NotFoundError
 from kiosk.domain.pricing import PriceBreakdown
@@ -45,6 +45,7 @@ def chat(body: AgentChatRequest, service: AgentServiceDep) -> AgentReply:
         session_id=body.session_id,
         message=body.message,
         confirm=body.confirm,
+        preview=body.preview,
         order_id=body.order_id,
     )
     try:
@@ -60,4 +61,14 @@ def chat(body: AgentChatRequest, service: AgentServiceDep) -> AgentReply:
         needs_confirmation=outcome.needs_confirmation,
         order=OrderView.from_order(outcome.order) if outcome.order else None,
         order_token=outcome.order_token,
+        preview=[
+            AgentPreviewItem(
+                action=item.action,
+                item_id=item.item_id,
+                name=item.name,
+                quantity=item.quantity,
+                notes=item.notes,
+            )
+            for item in outcome.preview
+        ],
     )

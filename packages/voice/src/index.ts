@@ -1,6 +1,10 @@
 export interface VoiceApi {
   supported: boolean;
-  listen(onText: (text: string) => void, onError: (message: string) => void): () => void;
+  listen(
+    onText: (text: string) => void,
+    onError: (message: string) => void,
+    onPartial?: (text: string) => void,
+  ): () => void;
   speak(text: string): void;
   cancel(): void;
 }
@@ -44,7 +48,7 @@ export function createVoiceApi(language = "fil-PH"): VoiceApi | undefined {
 
   return {
     supported: Boolean(RecognitionClass),
-    listen(onText, onError) {
+    listen(onText, onError, onPartial) {
       if (!RecognitionClass) {
         onError("Speech recognition is not available in this browser");
         return () => undefined;
@@ -55,10 +59,13 @@ export function createVoiceApi(language = "fil-PH"): VoiceApi | undefined {
       recognition.interimResults = true;
       recognition.onresult = (event) => {
         let finalText = "";
+        let partialText = "";
         for (let index = event.resultIndex; index < event.results.length; index += 1) {
           const result = event.results[index];
           if (result.isFinal) finalText += result[0].transcript;
+          else partialText += result[0].transcript;
         }
+        if (partialText.trim().length > 0) onPartial?.(partialText.trim());
         if (finalText.trim().length > 0) onText(finalText.trim());
       };
       recognition.onerror = (event) => {

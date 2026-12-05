@@ -24,6 +24,20 @@ def test_agent_adds_items_and_prices_them(client: TestClient) -> None:
     assert reply["cart"]["pricing"]["total"] > 0
 
 
+def test_agent_preview_does_not_mutate_the_cart(client: TestClient) -> None:
+    session_id = _session(client)
+    response = client.post(
+        "/v1/agent/chat",
+        json={"sessionId": session_id, "message": "2 yumburger", "preview": True},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["preview"][0]["itemId"] == "yumburger"
+    assert body["preview"][0]["quantity"] == 2
+    assert body["cart"]["pricing"]["lines"] == []
+    assert "Does that look right" in body["message"]
+
+
 def test_agent_asks_for_ambiguous_items(client: TestClient) -> None:
     session_id = _session(client)
     reply = _chat(client, session_id, "chickenjoy")

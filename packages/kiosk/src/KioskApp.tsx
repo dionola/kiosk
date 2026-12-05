@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CartView, Menu, MenuItem, OrderCreatedResponse, OrderType } from "@kiosk/contracts";
-import { LoadingImage, cn, formatMoney } from "@kiosk/ui";
+import { LoadingImage, cn } from "@kiosk/ui";
+import { createVoiceApi, type VoiceApi } from "@kiosk/voice";
 
 import type { KioskApi } from "./api";
 import { CartPanel } from "./CartPanel";
 import { ItemCustomizer, type CustomizerResult } from "./ItemCustomizer";
-import { KioskChat } from "./KioskChat";
+import { KioskVoiceOverlay } from "./KioskVoiceOverlay";
 import { MenuGrid } from "./MenuGrid";
 import { OrderConfirmation } from "./OrderConfirmation";
 
@@ -32,6 +33,11 @@ export function KioskApp({
   const [smsConsent, setSmsConsent] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [showAI, setShowAI] = useState(false);
+  const [voice, setVoice] = useState<VoiceApi>();
+
+  useEffect(() => {
+    setVoice(createVoiceApi());
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -253,10 +259,11 @@ export function KioskApp({
       )}
 
       {showAI && (
-        <KioskChat
+        <KioskVoiceOverlay
           api={api}
           sessionId={cart.sessionId}
           cart={cart}
+          voice={voice}
           onCart={setCart}
           onOrder={(order, token) => {
             setShowAI(false);

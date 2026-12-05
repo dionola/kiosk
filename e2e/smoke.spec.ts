@@ -200,8 +200,11 @@ test("kiosk AI takes over the screen and uses the same cart", async ({ page }) =
   await page.goto("/kiosk");
   await page.getByRole("button", { name: "Open Jollibee AI" }).click();
   await expect(page.getByRole("heading", { name: "Jollibee AI", exact: true })).toBeVisible();
-  await page.getByLabel("Message the assistant").fill("1 Yumburger");
+  await page.getByLabel("Type your order").fill("1 Yumburger");
   await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("What I understood")).toBeVisible();
+  await expect(page.getByText("1 × Yumburger")).toBeVisible();
+  await page.getByRole("button", { name: "Looks right" }).click();
   await expect(page.getByText("added 1 x Yumburger")).toBeVisible();
   await page.getByRole("button", { name: "Close assistant" }).click();
   await page.getByRole("button", { name: "Open cart" }).click();
