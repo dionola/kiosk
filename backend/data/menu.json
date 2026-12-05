@@ -5,67 +5,67 @@
     {
       "id": "chickenjoy",
       "name": "Chickenjoy",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2025/01/1-pc.-Chickenjoy-Solo.png",
+      "image": "/menu/categories/chickenjoy.png",
       "sequence": 0
     },
     {
       "id": "burgers",
       "name": "Burgers",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2024/12/Yumburger-Solo.png",
+      "image": "/menu/categories/burgers.png",
       "sequence": 10
     },
     {
       "id": "jolly-spaghetti",
       "name": "Jolly Spaghetti",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2024/05/Jolly-Spaghetti-Solo.png",
+      "image": "/menu/categories/jolly-spaghetti.png",
       "sequence": 20
     },
     {
       "id": "palabok",
       "name": "Palabok",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2024/08/Palabok-Solo.png",
+      "image": "/menu/categories/palabok.png",
       "sequence": 30
     },
     {
       "id": "burger-steak",
       "name": "Burger Steak",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2025/01/1-pc.-Burger-Steak-Solo.png",
+      "image": "/menu/categories/burger-steak.png",
       "sequence": 40
     },
     {
       "id": "family-meals",
       "name": "Family Meals",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2024/12/Jolly-Crispy-Fries-Bucket.png",
+      "image": "/menu/categories/family-meals.png",
       "sequence": 50
     },
     {
       "id": "sides",
       "name": "Sides",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2024/12/Extra-Chickenjoy-Gravy.png",
+      "image": "/menu/categories/sides.png",
       "sequence": 60
     },
     {
       "id": "desserts",
       "name": "Desserts",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2025/01/Mini-Chocolate-Sundae.png",
+      "image": "/menu/categories/desserts.png",
       "sequence": 70
     },
     {
       "id": "beverages",
       "name": "Beverages",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2025/01/Hot-Fresh-Brew.png",
+      "image": "/menu/categories/beverages.png",
       "sequence": 80
     },
     {
       "id": "kiddie-meals",
       "name": "Kiddie Meals",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2025/01/1-pc.-Chickenjoy-Kiddie-Meal.png",
+      "image": "/menu/categories/kiddie-meals.png",
       "sequence": 90
     },
     {
       "id": "super-meals",
       "name": "Super Meals",
-      "image": "https://jollibee-menu.com/wp-content/uploads/2024/12/Yumburger-Half-Jolly-Spaghetti-Reg.-Fries-Super-Meal-With-Drink-1.png",
+      "image": "/menu/categories/super-meals.png",
       "sequence": 100
     }
   ],

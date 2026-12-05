@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CartView, Menu, MenuItem, OrderCreatedResponse, OrderType } from "@kiosk/contracts";
-import { cn, formatMoney } from "@kiosk/ui";
+import { LoadingImage, cn, formatMoney } from "@kiosk/ui";
 
 import type { KioskApi } from "./api";
 import { CartPanel } from "./CartPanel";
 import { ItemCustomizer, type CustomizerResult } from "./ItemCustomizer";
+import { KioskChat } from "./KioskChat";
 import { MenuGrid } from "./MenuGrid";
 import { OrderConfirmation } from "./OrderConfirmation";
 
@@ -21,7 +22,7 @@ export function KioskApp({
 }) {
   const [menu, setMenu] = useState<Menu | null>(null);
   const [cart, setCart] = useState<CartView | null>(null);
-  const [categoryId, setCategoryId] = useState("all");
+  const [categoryId, setCategoryId] = useState("");
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const [orderType, setOrderType] = useState<OrderType>("dine-in");
   const [created, setCreated] = useState<OrderCreatedResponse | null>(null);
@@ -29,6 +30,8 @@ export function KioskApp({
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [smsConsent, setSmsConsent] = useState(false);
+  const [showCart, setShowCart] = useState(false);
+  const [showAI, setShowAI] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -37,7 +40,7 @@ export function KioskApp({
         if (!active) return;
         setMenu(nextMenu);
         setCart(session);
-        setCategoryId(nextMenu.categories[0]?.id ?? "all");
+        setCategoryId(nextMenu.categories[0]?.id ?? "");
       })
       .catch((reason: Error) => active && setError(reason.message));
     return () => {
@@ -92,6 +95,7 @@ export function KioskApp({
           smsConsent: collectSms ? smsConsent : false,
         }),
       );
+      setShowCart(false);
     });
   };
 
@@ -102,84 +106,169 @@ export function KioskApp({
     });
   };
 
+  const categoryName = useMemo(
+    () => menu?.categories.find((category) => category.id === categoryId)?.name ?? "Menu",
+    [menu, categoryId],
+  );
+
   if (created) return <OrderConfirmation created={created} onNewOrder={newOrder} />;
   if (!menu || !cart) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6 text-center text-neutral-500">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-red to-red-700 p-6 text-center text-white">
         {error ?? "Loading the menu…"}
       </div>
     );
   }
 
+  const categoryImage = (id: string, fallback: string | null): string | null => {
+    const preferred: Record<string, string> = {
+      "family-meals": "chickenjoy-bucket-family-meals",
+      sides: "jolly-crispy-fries-regular",
+      desserts: "peach-mango-pie",
+      beverages: "coke-regular",
+    };
+    const itemId = preferred[id];
+    return (itemId && menu.items.find((item) => item.id === itemId)?.image) || fallback;
+  };
+
   const itemCount = cart.pricing.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const cartProps = {
+    cart,
+    orderType,
+    busy,
+    onOrderType: setOrderType,
+    onQuantity: changeQuantity,
+    onRemove: removeLine,
+    onClear: clear,
+    onCheckout: checkout,
+    sms: collectSms
+      ? { phone, consent: smsConsent, onPhone: setPhone, onConsent: setSmsConsent }
+      : undefined,
+  };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-4 p-4 lg:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-brand-red p-5 text-white shadow-lg">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-yellow">
-            Jollibee {tableId ? `· Table ${tableId}` : ""}
-          </p>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Order here</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="hidden text-sm font-semibold text-white/80 sm:block">
-            {itemCount} item{itemCount === 1 ? "" : "s"}
-          </span>
-          <span className="rounded-full bg-white px-4 py-2 text-lg font-black text-brand-red">
-            {formatMoney(cart.pricing.total)}
-          </span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-brand-red to-red-700 p-0 sm:p-3 lg:p-5">
+      <main className="mx-auto flex h-[100dvh] w-full max-w-[1600px] flex-col overflow-hidden bg-white/95 shadow-2xl sm:h-[calc(100dvh-1.5rem)] sm:rounded-3xl lg:h-[calc(100dvh-2.5rem)]">
+        {error && (
+          <div role="alert" className="bg-red-50 px-4 py-2 text-sm text-red-800">
+            {error}
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1">
+          <aside className="no-scrollbar w-[104px] shrink-0 space-y-2.5 overflow-y-auto border-r border-red-100 bg-white/80 p-2 sm:w-32 sm:space-y-3 sm:p-3 md:w-40 lg:w-48">
+            {menu.categories.map((category) => {
+              const active = category.id === categoryId;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCategoryId(category.id)}
+                  className={cn(
+                    "w-full overflow-hidden rounded-2xl text-left shadow-sm transition-all",
+                    active
+                      ? "scale-[1.02] ring-2 ring-brand-red ring-offset-2"
+                      : "hover:-translate-y-0.5 hover:shadow-md",
+                  )}
+                >
+                  <div className="relative aspect-square bg-gradient-to-br from-red-100 to-yellow-100">
+                    <LoadingImage
+                      src={categoryImage(category.id, category.image)}
+                      alt={category.name}
+                      className="h-full w-full object-cover"
+                      fallback={<span className="text-4xl">🍽️</span>}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+                    <p className="absolute bottom-1.5 left-2 right-2 text-[11px] font-bold leading-tight text-white drop-shadow sm:text-xs">
+                      {category.name}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </aside>
 
-      {error && (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-3 text-red-800">
-          {error}
+          <section className="flex min-w-0 flex-1 flex-col">
+            <header className="flex shrink-0 items-end justify-between px-4 pb-2 pt-4">
+              <h1 className="text-2xl font-extrabold tracking-tight text-red-800 drop-shadow-sm md:text-3xl">
+                {categoryName}
+              </h1>
+              {tableId && (
+                <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700">
+                  Table {tableId}
+                </span>
+              )}
+            </header>
+            <div className="no-scrollbar flex-1 overflow-y-auto px-3 pb-28 sm:px-4">
+              <MenuGrid menu={menu} categoryId={categoryId} onSelect={setSelected} />
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <div className="fixed bottom-6 right-5 z-40 flex flex-col items-end gap-3 sm:bottom-8 sm:right-8">
+        <button
+          type="button"
+          onClick={() => setShowCart(true)}
+          disabled={itemCount === 0}
+          aria-label="Open cart"
+          className={cn(
+            "relative flex h-16 w-16 items-center justify-center rounded-full text-3xl shadow-2xl transition sm:h-20 sm:w-20",
+            itemCount > 0
+              ? "bg-white text-brand-red hover:scale-105"
+              : "cursor-not-allowed bg-white/50 text-neutral-400 opacity-60",
+          )}
+        >
+          🛒
+          {itemCount > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full border-4 border-white bg-brand-yellow text-xs font-black text-red-700">
+              {itemCount}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowAI(true)}
+          aria-label="Open Jollibee AI"
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-yellow shadow-2xl transition hover:scale-105 hover:bg-yellow-400 sm:h-20 sm:w-20"
+        >
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-2xl shadow-inner sm:h-14 sm:w-14 sm:text-3xl">
+            🤖
+          </span>
+        </button>
+      </div>
+
+      {showCart && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-6"
+          onClick={() => setShowCart(false)}
+        >
+          <div
+            className="flex h-full w-full max-w-3xl flex-col overflow-hidden bg-white sm:h-[90%] sm:rounded-3xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <CartPanel {...cartProps} onClose={() => setShowCart(false)} />
+          </div>
         </div>
       )}
 
-      <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="min-w-0 space-y-4">
-          <nav aria-label="Menu categories" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-            <CategoryButton
-              active={categoryId === "all"}
-              label="All"
-              onClick={() => setCategoryId("all")}
-            />
-            {menu.categories.map((category) => (
-              <CategoryButton
-                key={category.id}
-                active={categoryId === category.id}
-                label={category.name}
-                onClick={() => setCategoryId(category.id)}
-              />
-            ))}
-          </nav>
-          <MenuGrid menu={menu} categoryId={categoryId} onSelect={setSelected} />
-        </section>
-        <div className="lg:sticky lg:top-4 lg:h-[calc(100vh-10rem)]">
-          <CartPanel
-            cart={cart}
-            orderType={orderType}
-            busy={busy}
-            onOrderType={setOrderType}
-            onQuantity={changeQuantity}
-            onRemove={removeLine}
-            onClear={clear}
-            onCheckout={checkout}
-            sms={
-              collectSms
-                ? {
-                    phone,
-                    consent: smsConsent,
-                    onPhone: setPhone,
-                    onConsent: setSmsConsent,
-                  }
-                : undefined
-            }
-          />
-        </div>
-      </div>
+      {showAI && (
+        <KioskChat
+          api={api}
+          sessionId={cart.sessionId}
+          cart={cart}
+          onCart={setCart}
+          onOrder={(order, token) => {
+            setShowAI(false);
+            setCreated({
+              order,
+              token: token ?? "",
+              tokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+            });
+          }}
+          onClose={() => setShowAI(false)}
+        />
+      )}
 
       {selected && (
         <ItemCustomizer
@@ -189,32 +278,6 @@ export function KioskApp({
           onClose={() => setSelected(null)}
         />
       )}
-    </main>
-  );
-}
-
-function CategoryButton({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold transition",
-        active
-          ? "border-brand-red bg-brand-red text-white"
-          : "border-neutral-200 bg-white text-neutral-700 hover:border-brand-red",
-      )}
-    >
-      {label}
-    </button>
+    </div>
   );
 }

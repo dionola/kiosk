@@ -13,6 +13,7 @@ export function CartPanel({
   onClear,
   onCheckout,
   sms,
+  onClose,
 }: {
   cart: CartView;
   orderType: OrderType;
@@ -22,6 +23,7 @@ export function CartPanel({
   onRemove: (lineId: string) => void;
   onClear: () => void;
   onCheckout: () => void;
+  onClose?: () => void;
   sms?: {
     phone: string;
     consent: boolean;
@@ -37,11 +39,23 @@ export function CartPanel({
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-red">Your order</p>
           <h2 className="text-2xl font-black">Cart</h2>
         </div>
-        {lines.length > 0 && (
-          <Button variant="ghost" size="md" onClick={onClear}>
-            Clear
-          </Button>
-        )}
+        <div className="flex items-center gap-1">
+          {lines.length > 0 && (
+            <Button variant="ghost" size="md" onClick={onClear}>
+              Clear
+            </Button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close cart"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-2xl text-neutral-400 hover:bg-red-50 hover:text-brand-red"
+            >
+              ×
+            </button>
+          )}
+        </div>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {lines.length === 0 && (

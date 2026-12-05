@@ -51,6 +51,7 @@ test("kiosk places an order and shows the queue number", async ({ page }) => {
   await page.goto("/kiosk");
   await page.getByRole("button", { name: /1-pc\. Chickenjoy/ }).first().click();
   await page.getByRole("button", { name: /^Add / }).click();
+  await page.getByRole("button", { name: "Open cart" }).click();
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByText("Queue number")).toBeVisible();
   await expect(page.getByText("Salamat! Your order is in.")).toBeVisible();
@@ -112,6 +113,7 @@ test("phone order tracks on the status page", async ({ page }) => {
   await page.goto("/order?table=12");
   await page.getByRole("button", { name: /1-pc\. Chickenjoy/ }).first().click();
   await page.getByRole("button", { name: /^Add / }).click();
+  await page.getByRole("button", { name: "Open cart" }).click();
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByText("Salamat! Your order is in.")).toBeVisible();
   await page.getByRole("link", { name: "Track this order" }).click();
@@ -191,4 +193,17 @@ test("manager creates staff, changes role and resets password", async ({ page })
   await page.getByLabel("Password").fill("secondpass123");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("SIGNED IN")).toBeVisible();
+});
+
+
+test("kiosk AI takes over the screen and uses the same cart", async ({ page }) => {
+  await page.goto("/kiosk");
+  await page.getByRole("button", { name: "Open Jollibee AI" }).click();
+  await expect(page.getByRole("heading", { name: "Jollibee AI", exact: true })).toBeVisible();
+  await page.getByLabel("Message the assistant").fill("1 Yumburger");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("added 1 x Yumburger")).toBeVisible();
+  await page.getByRole("button", { name: "Close assistant" }).click();
+  await page.getByRole("button", { name: "Open cart" }).click();
+  await expect(page.locator("aside").getByText("Yumburger", { exact: true })).toBeVisible();
 });

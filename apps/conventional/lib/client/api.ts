@@ -1,6 +1,8 @@
 /* eslint-disable complexity, max-params, max-lines-per-function -- first slice; tighten in phase 3 */
 import type {
   AddLineInput,
+  AgentChatInput,
+  AgentReply,
   CartView,
   CreateOrderInput,
   Menu,
@@ -44,6 +46,11 @@ export const api = {
     request<OrderCreatedResponse>("/api/orders", {
       method: "POST",
       headers: { "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify(input),
+    }),
+  agentChat: (input: AgentChatInput) =>
+    request<AgentReply>("/api/agent/chat", {
+      method: "POST",
       body: JSON.stringify(input),
     }),
 };

@@ -59,9 +59,9 @@ on the original hotlink source.
 | --- | --- | --- |
 | ![POS counter queue](docs/assets/pos.jpg) | ![Kitchen display](docs/assets/kitchen.jpg) | ![Public order board](docs/assets/board.jpg) |
 
-| Taglish agent | Order status | Admin menu |
+| Jollibee AI (full screen) | Order status | Admin menu |
 | --- | --- | --- |
-| ![Taglish ordering agent](docs/assets/chat.jpg) | ![Order status and receipt](docs/assets/status.jpg) | ![Admin menu](docs/assets/admin.jpg) |
+| ![Jollibee AI full-screen ordering](docs/assets/ai.jpg) | ![Order status and receipt](docs/assets/status.jpg) | ![Admin menu](docs/assets/admin.jpg) |
 
 | Daily report | Shifts and X/Z | Staff sign-in |
 | --- | --- | --- |
@@ -156,8 +156,9 @@ backend/data/menu.json 105-item recovered menu snapshot
 - Phone ordering at `/order?table=12`, with table context and optional SMS ready notification.
 - Order status with a secure token link, progress steps, payment prompt, digital receipt and print
   view.
-- Chat ordering in English, Tagalog or Taglish: item resolution, quantities, notes, clarification,
-  explicit checkout confirmation and live cart sync.
+- Chat ordering in English, Tagalog or Taglish from the full-screen **Jollibee AI** overlay on the
+  kiosk, or from `/chat`: item resolution, quantities, notes, clarification, explicit checkout
+  confirmation and live cart sync.
 - Browser voice input and spoken replies behind the same `VoiceApi` used by the text fallback.
 
 ### POS, kitchen and board
@@ -510,7 +511,7 @@ The shared POS keeps a `localStorage` queue when the API is unreachable.
 | Conventional | `pnpm --filter conventional lint typecheck test coverage` | 40 tests, green |
 | Web | `pnpm --filter web lint typecheck test coverage` | 10 tests, green |
 | Builds | `pnpm --filter conventional build`, `pnpm --filter web build` | green |
-| E2E | `pnpm exec playwright test` | 9 flows |
+| E2E | `pnpm exec playwright test` | 10 flows |
 | Evals | text + voice runners | gates pass |
 | Infra synth | `pnpm --filter infra synth` | green |
 
@@ -527,6 +528,7 @@ The shared POS keeps a `localStorage` queue when the API is unreachable.
 7. POS cash payment → receipt.
 8. Admin create/archive menu item.
 9. Staff create → role change → password reset → sign in.
+10. Kiosk AI full-screen takeover and same-cart update.
 
 ```bash
 pnpm --filter conventional db:migrate

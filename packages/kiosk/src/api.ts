@@ -1,5 +1,7 @@
 import type {
   AddLineInput,
+  AgentChatInput,
+  AgentReply,
   CartView,
   CreateOrderInput,
   Menu,
@@ -15,4 +17,5 @@ export interface KioskApi {
   removeLine(sessionId: string, lineId: string): Promise<CartView>;
   clearCart(sessionId: string): Promise<CartView>;
   createOrder(input: CreateOrderInput): Promise<OrderCreatedResponse>;
+  agentChat(input: AgentChatInput): Promise<AgentReply>;
 }

@@ -1,6 +1,8 @@
 /* eslint-disable complexity -- thin fetch adapter */
 import type {
   AddLineInput,
+  AgentChatInput,
+  AgentReply,
   CartView,
   CreateOrderInput,
   Menu,
@@ -46,5 +48,10 @@ export const api = {
       method: "POST",
       headers: { "Idempotency-Key": crypto.randomUUID() },
       body: JSON.stringify({ ...input, source: input.source ?? "kiosk" }),
+    }),
+  agentChat: (input: AgentChatInput) =>
+    request<AgentReply>("/v1/agent/chat", {
+      method: "POST",
+      body: JSON.stringify(input),
     }),
 };
