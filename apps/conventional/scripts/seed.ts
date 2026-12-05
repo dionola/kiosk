@@ -74,14 +74,14 @@ async function main() {
     await tx.insert(staffUsers).values([
       {
         id: "staff_manager",
-        email: "manager@kubo.test",
+        email: "manager@jollibee.test",
         passwordHash: hashPassword("manager123"),
         role: "manager",
         branchId: "demo",
       },
       {
         id: "staff_cashier",
-        email: "cashier@kubo.test",
+        email: "cashier@jollibee.test",
         passwordHash: hashPassword("cashier123"),
         role: "cashier",
         branchId: "demo",

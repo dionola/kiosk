@@ -8,7 +8,7 @@ import type { AuthApi } from "./api";
 
 export function LoginApp({ api }: { api: AuthApi }) {
   const [session, setSession] = useState<StaffSession | null>(null);
-  const [email, setEmail] = useState("manager@kubo.test");
+  const [email, setEmail] = useState("manager@jollibee.test");
   const [password, setPassword] = useState("manager123");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,10 +46,10 @@ export function LoginApp({ api }: { api: AuthApi }) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 p-5">
       <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-red">Kubo Kitchen</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-red">Jollibee</p>
         <h1 className="text-3xl font-black tracking-tight">Staff sign in</h1>
         <p className="text-sm text-neutral-500">
-          Local adapter now; Cognito replaces it in AWS. Try manager@kubo.test / manager123.
+          Local adapter now; Cognito replaces it in AWS. Try manager@jollibee.test / manager123.
         </p>
       </header>
 
@@ -121,7 +121,7 @@ export function LoginApp({ api }: { api: AuthApi }) {
       )}
 
       <p className="text-xs text-neutral-400">
-        Seed accounts: manager@kubo.test / manager123 · cashier@kubo.test / cashier123.
+        Seed accounts: manager@jollibee.test / manager123 · cashier@jollibee.test / cashier123.
       </p>
     </main>
   );

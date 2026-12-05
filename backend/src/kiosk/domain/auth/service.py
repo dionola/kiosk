@@ -18,8 +18,8 @@ from kiosk.domain.ports import StaffStore
 TOKEN_TTL_SECONDS = 12 * 3600
 
 DEFAULT_STAFF = (
-    ("manager@kubo.test", "manager123", Role.MANAGER, "staff_manager"),
-    ("cashier@kubo.test", "cashier123", Role.CASHIER, "staff_cashier"),
+    ("manager@jollibee.test", "manager123", Role.MANAGER, "staff_manager"),
+    ("cashier@jollibee.test", "cashier123", Role.CASHIER, "staff_cashier"),
 )
 
 
@@ -158,7 +158,7 @@ class AuthService:
         self._store.put(
             StaffAccount(
                 id=new_id("staff"),
-                email="kitchen@kubo.test",
+                email="kitchen@jollibee.test",
                 password_hash=hash_password("kitchen123"),
                 role=Role.KITCHEN,
                 branch_id=self._branch_id,

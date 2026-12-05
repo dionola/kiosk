@@ -92,7 +92,7 @@ test("staff sign-in shows the session", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("SIGNED IN")).toBeVisible();
-  await expect(page.getByText("manager@kubo.test", { exact: true })).toBeVisible();
+  await expect(page.getByText("manager@jollibee.test", { exact: true })).toBeVisible();
 });
 
 test("manager report and shift pages render", async ({ page }) => {
@@ -170,7 +170,7 @@ test("admin creates and archives a menu item", async ({ page }) => {
 
 
 test("manager creates staff, changes role and resets password", async ({ page }) => {
-  const email = `e2e-${Date.now()}@kubo.test`;
+  const email = `e2e-${Date.now()}@jollibee.test`;
   await page.goto("/admin/staff");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Temporary password").fill("firstpass123");

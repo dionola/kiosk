@@ -70,7 +70,7 @@ export function OrderStatusApp({
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-5 p-5">
       <header className="rounded-3xl bg-brand-red p-6 text-white shadow-lg">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-yellow">Kubo Kitchen</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-yellow">Jollibee</p>
         <h1 className="text-4xl font-black">Order #{order.orderNumberDisplay}</h1>
         <p className="mt-1 text-white/80">
           {order.orderType === "dine-in" ? "Dine in" : "Take out"}

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kiosk v2",
-  description: "AWS-native restaurant ordering: kiosk, phone, POS, kitchen, board, admin.",
+  title: "Jollibee — Serverless",
+  description: "Serverless restaurant ordering demo: kiosk, phone, POS, kitchen, board, admin.",
 };
 
 export const viewport: Viewport = {

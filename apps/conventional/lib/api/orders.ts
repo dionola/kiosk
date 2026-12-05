@@ -437,7 +437,7 @@ export async function transitionOrder(
           ...(order.notifications ?? []),
           fakeSms(
             order.customerPhone,
-            `Order #${order.orderNumberDisplay} is ready for pickup at Kubo Kitchen.`,
+            `Order #${order.orderNumberDisplay} is ready for pickup at Jollibee.`,
           ),
         ]
       : (order.notifications ?? []);

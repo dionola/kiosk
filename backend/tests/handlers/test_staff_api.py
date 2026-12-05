@@ -10,12 +10,12 @@ def test_manager_creates_and_updates_staff(client: TestClient) -> None:
     listed = client.get("/v1/staff", headers=MANAGER)
     assert listed.status_code == 200, listed.text
     emails = [member["email"] for member in listed.json()]
-    assert "manager@kubo.test" in emails
-    assert "cashier@kubo.test" in emails
+    assert "manager@jollibee.test" in emails
+    assert "cashier@jollibee.test" in emails
 
     created = client.post(
         "/v1/staff",
-        json={"email": "kitchen2@kubo.test", "password": "kitchen123", "role": "kitchen"},
+        json={"email": "kitchen2@jollibee.test", "password": "kitchen123", "role": "kitchen"},
         headers=MANAGER,
     )
     assert created.status_code == 201, created.text
@@ -23,20 +23,20 @@ def test_manager_creates_and_updates_staff(client: TestClient) -> None:
 
     duplicate = client.post(
         "/v1/staff",
-        json={"email": "kitchen2@kubo.test", "password": "kitchen123", "role": "cashier"},
+        json={"email": "kitchen2@jollibee.test", "password": "kitchen123", "role": "cashier"},
         headers=MANAGER,
     )
     assert duplicate.status_code == 409
 
     login = client.post(
         "/v1/auth/login",
-        json={"email": "kitchen2@kubo.test", "password": "kitchen123"},
+        json={"email": "kitchen2@jollibee.test", "password": "kitchen123"},
     )
     assert login.status_code == 200
     client.post("/v1/auth/logout")
 
     updated = client.patch(
-        "/v1/staff/kitchen2@kubo.test",
+        "/v1/staff/kitchen2@jollibee.test",
         json={"role": "cashier", "password": "newpass123"},
         headers=MANAGER,
     )
@@ -45,12 +45,12 @@ def test_manager_creates_and_updates_staff(client: TestClient) -> None:
 
     old = client.post(
         "/v1/auth/login",
-        json={"email": "kitchen2@kubo.test", "password": "kitchen123"},
+        json={"email": "kitchen2@jollibee.test", "password": "kitchen123"},
     )
     assert old.status_code == 403
     new = client.post(
         "/v1/auth/login",
-        json={"email": "kitchen2@kubo.test", "password": "newpass123"},
+        json={"email": "kitchen2@jollibee.test", "password": "newpass123"},
     )
     assert new.status_code == 200
 
@@ -60,13 +60,13 @@ def test_staff_requires_manager(client: TestClient) -> None:
     assert (
         client.post(
             "/v1/staff",
-            json={"email": "x@kubo.test", "password": "password1", "role": "cashier"},
+            json={"email": "x@jollibee.test", "password": "password1", "role": "cashier"},
             headers=CASHIER,
         ).status_code
         == 403
     )
     missing = client.patch(
-        "/v1/staff/nobody@kubo.test",
+        "/v1/staff/nobody@jollibee.test",
         json={"role": "cashier"},
         headers=MANAGER,
     )

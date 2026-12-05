@@ -173,7 +173,7 @@ class OrderService:
         ):
             notification = self._sms.send(
                 updated.customer_phone,
-                f"Order #{updated.order_number_display} is ready for pickup at Kubo Kitchen.",
+                f"Order #{updated.order_number_display} is ready for pickup at Jollibee.",
                 now,
             )
             updated = updated.model_copy(

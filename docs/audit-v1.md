@@ -233,7 +233,7 @@ and domain rules saves days; adopting its backend would fight the plan.
 
 | ID | Risk | Recommendation |
 |---|---|---|
-| R1 | Jollibee trademarks and menu images are used in a public portfolio repo; images are hotlinked from `jollibee-menu.com`. | Rebrand the public deploy (e.g. "Kubo Kitchen") and use owned/generated images. Keep the menu structure and the Jollibee-inspired demo privately if desired. Ask the user. |
+| R1 | Jollibee trademarks and menu images are used in a public portfolio repo; images were hotlinked from `jollibee-menu.com`. | The owner chose to keep Jollibee branding for a private demo. The README carries a non-affiliation notice, images are now vendored locally, and this build should not be presented as an official Jollibee product. |
 | R2 | Recovered menu prices are from a Jan 2026 scrape and may be stale. | Treat `menu.json` as seed data, label it "demo prices", and make prices editable in Admin. Do not claim they are current. |
 | R3 | Amazon Polly has **no Filipino/Tagalog voice** (verified Dec 2026). | Put TTS behind `TtsProvider`; recommend Google Cloud TTS `fil-PH` (or Azure) for Filipino and Polly for English. ADR in phase 5. |
 | R4 | AWS End User Messaging SMS requires PH sender-ID registration (business docs, LOA for Globe/Smart), which can take days/weeks. | `SmsProvider` interface; Semaphore for the demo/PH, AWS End User Messaging for production after registration. ADR in phase 6. |

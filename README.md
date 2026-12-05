@@ -1,4 +1,4 @@
-# Kubo Kitchen — two-track restaurant platform
+# Jollibee — two-track restaurant platform
 
 [![CI](https://github.com/dionola/kiosk/actions/workflows/ci.yml/badge.svg)](https://github.com/dionola/kiosk/actions/workflows/ci.yml)
 
@@ -12,6 +12,11 @@ The repo also carries the v1 audit, the rebuild plan and deterministic text/voic
 
 > **Status:** both local tracks are implemented and tested. All PRs are merged to `main`. Live AWS,
 > Vercel, payment, SMS and voice-provider credentials are pending external accounts.
+
+> **Disclaimer:** This is an independent demo project. It is **not affiliated with, endorsed by,
+> sponsored by, or connected to Jollibee Foods Corporation** or any of its affiliates. Jollibee names,
+> menu names and food images are used for a private, non-commercial demonstration only and remain the
+> property of their respective owners.
 
 ## Contents
 
@@ -248,8 +253,8 @@ Seed accounts:
 
 | Email | Password | Role |
 | --- | --- | --- |
-| `manager@kubo.test` | `manager123` | manager |
-| `cashier@kubo.test` | `cashier123` | cashier |
+| `manager@jollibee.test` | `manager123` | manager |
+| `cashier@jollibee.test` | `cashier123` | cashier |
 
 Open `/kiosk` to order, `/pos` to take payment, `/admin` for manager tools and `/login` to sign in.
 
@@ -412,8 +417,8 @@ curl -s -X POST http://localhost:8000/v1/orders \
 Local auth is a signed HMAC cookie (`kiosk_staff`, HttpOnly, SameSite=Lax, 12 hours). Passwords use
 `scrypt`; hashes never leave the server.
 
-- Seed manager: `manager@kubo.test / manager123`
-- Seed cashier: `cashier@kubo.test / cashier123`
+- Seed manager: `manager@jollibee.test / manager123`
+- Seed cashier: `cashier@jollibee.test / cashier123`
 - New accounts: `/admin/staff`.
 
 `AUTH_REQUIRED=false` locally keeps the `X-Actor-Role` header working for demo scripts. Set

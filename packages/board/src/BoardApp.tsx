@@ -40,7 +40,7 @@ export function BoardApp({ api, realtime }: { api: BoardApi; realtime?: Realtime
     <main className="flex min-h-screen flex-col bg-neutral-950 p-6 text-white lg:p-10">
       <header className="flex items-center justify-between border-b border-white/10 pb-5">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-brand-yellow">Kubo Kitchen</p>
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-brand-yellow">Jollibee</p>
           <h1 className="text-4xl font-black tracking-tight sm:text-6xl">Order status</h1>
         </div>
         <span className="flex items-center gap-2 text-sm font-semibold text-white/60">

@@ -118,7 +118,7 @@ export function KioskApp({
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-brand-red p-5 text-white shadow-lg">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-yellow">
-            Kubo Kitchen {tableId ? `· Table ${tableId}` : ""}
+            Jollibee {tableId ? `· Table ${tableId}` : ""}
           </p>
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Order here</h1>
         </div>

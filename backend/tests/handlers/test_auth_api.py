@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 from kiosk.config import Settings
 from kiosk.handlers.api import create_app
 
-MANAGER = {"email": "manager@kubo.test", "password": "manager123"}
-CASHIER = {"email": "cashier@kubo.test", "password": "cashier123"}
+MANAGER = {"email": "manager@jollibee.test", "password": "manager123"}
+CASHIER = {"email": "cashier@jollibee.test", "password": "cashier123"}
 
 
 def test_login_me_and_logout(client: TestClient) -> None:

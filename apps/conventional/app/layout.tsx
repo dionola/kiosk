@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kubo Kitchen — Vercel + Postgres",
+  title: "Jollibee — Vercel + Postgres",
   description: "Conventional full-stack ordering app: Next.js, Drizzle, local Postgres.",
 };
 

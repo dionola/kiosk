@@ -87,7 +87,7 @@ export function AgentChat({ api, voice }: { api: AgentApi; voice?: VoiceApi }) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-3 p-3 lg:p-5">
       <header className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-neutral-200">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-red">Kubo Kitchen</p>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-red">Jollibee</p>
         <h1 className="text-3xl font-black tracking-tight">Order with the assistant</h1>
         <p className="text-sm text-neutral-500">
           Taglish OK. It only adds items from the live menu and never chooses prices.

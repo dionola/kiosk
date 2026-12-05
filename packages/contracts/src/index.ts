@@ -231,7 +231,7 @@ export interface OrderCreatedResponse {
 }
 
 export const DEMO_BUSINESS = {
-  name: "Kubo Kitchen (Demo)",
+  name: "Jollibee (Demo)",
   tin: "000-000-000-000",
   address: "Demo branch · Philippines",
 } as const;
